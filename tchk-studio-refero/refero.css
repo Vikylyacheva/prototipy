@@ -1,0 +1,156 @@
+@font-face {
+  font-family: Oswald;
+  src: url("assets/oswald.ttf") format("truetype");
+  font-weight: 200 700;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fff;
+  --white: #fff4ec;
+  --wash: #fae3cf;
+  --ink: #1b0800;
+  --umber: #381a06;
+  --peach: #f6c9a1;
+  --clay: #78492d;
+  --cream: #fdf4ed;
+  --muted: #654233;
+  --line: #e6cdc0;
+
+  --step: 6px;
+  --gap: calc(4 * var(--step));
+  --section: clamp(60px, 8vw, 108px);
+  --mobile-gutter: calc(3 * var(--step));
+  --display: Oswald, Golos, sans-serif;
+  --sans: Golos, sans-serif;
+}
+
+body {font: 400 16px/1.4 var(--sans)}
+h1, h2, h3 {color: inherit; letter-spacing: -.025em; font-weight: 700}
+h2, .serif-title {font: 700 clamp(25px, 3.4vw, 38px)/1.12 var(--sans); color: inherit}
+h3 {font-size: 22px}
+::selection {background: var(--peach); color: var(--ink)}
+
+.masthead {min-height: 72px; border: 0}
+.masthead nav {gap: calc(3 * var(--step))}
+.masthead nav a, .menu-toggle {
+  padding: 8px;
+  font: 650 12px/1.4 var(--sans);
+  text-transform: uppercase;
+}
+.masthead .brand {width: 144px}
+.drawer {background: var(--white); color: var(--ink)}
+.drawer nav a {font-weight: 600}
+.skip {background: var(--ink); color: var(--paper)}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--gap);
+  align-items: center;
+  width: min(1200px, calc(100% - 96px));
+  min-height: 0;
+  padding: calc(5 * var(--step)) 0;
+  overflow: visible;
+  color: var(--ink);
+  background: var(--paper);
+}
+.hero-copy {padding-block: 12px}
+.hero h1 {
+  font: 700 clamp(38px, 5.3vw, 66px)/1 var(--display);
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+}
+.hero h1 span {
+  display: block;
+  margin-top: 12px;
+  font: 650 clamp(20px, 2.4vw, 30px)/1.15 var(--sans);
+  letter-spacing: -.03em;
+  text-transform: none;
+  color: var(--clay);
+}
+.hero .lead {max-width: 33ch; margin-top: 18px; color: var(--ink); font-size: 16px}
+.hero-price {margin-top: 18px}
+.hero .muted {margin-top: 6px; color: var(--muted)}
+.hero .button {margin-top: 18px}
+.hero .button, .button {background: var(--ink); border-color: var(--ink); color: var(--paper)}
+.hero .button:hover, .button:hover {background: var(--clay); border-color: var(--clay); color: var(--paper)}
+.hero .button:focus-visible {outline-color: var(--ink)}
+
+.hero-photo {position: static; min-width: 0; height: auto}
+.hero-slides {position: relative; aspect-ratio: 1.35; height: auto; background: var(--white)}
+.hero-slides::after {display: none}
+.hero-slides :is(.hero-sunlight, .hero-window-detail) {
+  left: 0;
+  width: 100%;
+  mask-image: none;
+  object-position: center 45%;
+}
+.hero-slides .hero-windows {object-position: center}
+.hero-photo:focus-visible {outline-color: var(--clay)}
+.hero-photo-controls {position: static; justify-content: flex-end; background: var(--white)}
+.photo-dot::before {background: var(--clay); opacity: .8}
+.photo-dot[aria-pressed="true"]::before {background: var(--ink); opacity: 1}
+.photo-dot:focus-visible {outline-color: var(--clay); outline-offset: -3px}
+
+.hero-facts {border: 0; background: var(--white); margin-top: 6px}
+.hero-facts div {padding: 18px 24px}
+.hero-facts div+div {border: 0; padding-left: 24px}
+.hero-facts dt {font-size: clamp(16px, 2.5vw, 28px); font-weight: 700}
+.hero-facts dd {margin-top: 6px}
+
+.section {border: 0; padding-top: 0}
+#studio {max-width: 1200px}
+.studio-intro {margin-bottom: 24px}
+.studio-gallery {gap: 12px}
+.studio-format-controls button {background: var(--white); font-weight: 600}
+.studio-format-controls button:hover {background: var(--wash)}
+.studio-format-controls button[aria-pressed="true"] {background: var(--ink); color: var(--paper)}
+.studio-video {padding-inline: 12px}
+.room-details.studio-details {gap: 12px}
+
+.price-band {padding-block: clamp(42px, 7vw, 90px); background: var(--umber); color: var(--peach)}
+.price-band :is(.muted, .rates small, .price-layout h2+p) {color: var(--white)}
+.price-band .rates div {border-color: var(--clay)}
+.price-band .button {background: var(--peach); border-color: var(--peach); color: var(--ink)}
+.price-band .button:hover {background: var(--white); border-color: var(--white)}
+.price-band .button:focus-visible {outline-color: var(--peach)}
+
+.photographer-feature {background: var(--white); gap: 0}
+.photographer-invitation {padding: clamp(24px, 5vw, 60px)}
+.photographer-feature img {margin: 0; width: 100%; height: clamp(320px, 43vw, 510px); max-height: none; object-fit: cover; object-position: center 30%}
+.photographer-portfolio {margin-top: 36px}
+.photographer-rates .rates .photographer-rental {background: var(--white)}
+#autoportrait {background: var(--wash); align-items: baseline; padding: clamp(24px, 5vw, 60px)}
+
+.review-card, .contact-card {background: var(--white); padding: 24px}
+.contact-section {background: var(--wash); border: 0; padding-block: clamp(36px, 5vw, 66px)}
+.route-card {background: var(--paper)}
+.site-footer {background: var(--ink); color: var(--cream)}
+.site-footer .text-link {color: var(--peach)}
+.site-footer .brand img {filter: grayscale(1) contrast(5) url(#transparent-wordmark) brightness(0) invert(1)}
+.site-footer :focus-visible {outline-color: var(--peach)}
+
+.button, .icon-button, .studio-gallery img, .studio-format-image,
+.studio-format-controls button, .studio-video, .photographer-rates .rates .photographer-rental,
+.review-card, .avatar, .contact-card, .route-card, .contact-socials .button {border-radius: 0}
+
+@media (max-width: 900px) {
+  .hero {width: calc(100% - 48px)}
+}
+
+@media (max-width: 680px) {
+  .masthead {min-height: 60px}
+  .masthead .brand {width: 132px}
+  .hero {width: calc(100% - 2 * var(--mobile-gutter)); grid-template-columns: 1fr; gap: 18px; padding-block: 18px}
+  .hero-copy {padding: 0}
+  .hero h1 {font-size: clamp(38px, 11vw, 60px)}
+  .hero h1 span {margin-top: 6px}
+  .hero .lead {margin-top: 12px}
+  .hero-price {margin-top: 12px}
+  .hero .button {width: auto; margin-top: 12px}
+  .hero-facts div, .hero-facts div+div {padding: 12px 6px}
+  .hero-facts dd {margin-top: 6px}
+  .photographer-feature img {height: min(115vw, 440px); max-height: none}
+  .review-card, .contact-card {padding: 18px}
+}
