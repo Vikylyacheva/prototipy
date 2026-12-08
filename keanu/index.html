@@ -14,8 +14,8 @@
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css?v=6">
   <script defer src="catalog.js?v=6"></script>
-  <link rel="stylesheet" href="runway.css?v=1">
-  <script defer src="shop.js?v=6"></script>
+  <link rel="stylesheet" href="runway.css?v=2">
+  <script defer src="shop.js?v=7"></script>
   <script defer src="runway.js?v=1"></script>
 </head>
 <body id="top">
@@ -83,7 +83,14 @@
     </section>
     <section class="trust" id="ratings" aria-labelledby="ratings-heading" data-moment="word-highlight">
       <div class="wrap trust-inner">
-        <h2 id="ratings-heading">Отзывы покупателей</h2>
+        <div class="voices-heading">
+          <h2 id="ratings-heading">Отзывы покупателей</h2>
+          <div class="voices-controls">
+            <button type="button" id="voice-prev" aria-label="Предыдущий отзыв">←</button>
+            <span id="voice-position" aria-live="polite" aria-atomic="true"></span>
+            <button type="button" id="voice-next" aria-label="Следующий отзыв">→</button>
+          </div>
+        </div>
         <div class="rating-list" id="rating-list"></div>
       </div>
     </section>

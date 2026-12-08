@@ -151,7 +151,7 @@ function reviewCard(group, review) {
   return `<article class="review">
     <div class="review-person"><span aria-hidden="true">${review.name[0]}</span><div><strong>${review.name}</strong><time>${review.date}</time></div></div>
     <blockquote>«${nbsp(review.text)}»</blockquote>
-    <a class="text-link" href="${group.sourceUrl}" target="_blank" rel="noopener">Источник · Wildberries ↗</a>
+    <a class="text-link" href="${group.sourceUrl}" target="_blank" rel="noopener">Wildberries ↗</a>
   </article>`;
 }
 
@@ -160,22 +160,58 @@ function ratingSection() {
     group.entries.forEach((review, index) => (ordered[index] ??= []).push({ group, review }));
     return ordered;
   }, []).flat();
-  byId("rating-list").innerHTML = `
-    <div class="review-track" tabindex="0" role="region" aria-label="Лента отзывов покупателей">
-      ${byRow.map(({ group, review }) => reviewCard(group, review)).join("")}
-    </div>
-    <div class="review-arrows">
-      <button class="choice" type="button" data-action="review-prev" aria-label="Предыдущий отзыв" disabled>←</button>
-      <button class="choice" type="button" data-action="review-next" aria-label="Следующий отзыв">→</button>
-    </div>`;
-  const track = document.querySelector(".review-track");
-  const syncArrows = () => {
-    document.querySelector('[data-action="review-prev"]').disabled = track.scrollLeft <= 1;
-    document.querySelector('[data-action="review-next"]').disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
-  };
-  track.addEventListener("scroll", syncArrows, { passive: true });
-  new ResizeObserver(syncArrows).observe(track);
-  syncArrows();
+  const viewport = byId("rating-list");
+  viewport.innerHTML = '<div class="voices-track"></div>';
+  const track = viewport.firstElementChild;
+  // Keep a neighbouring card on each end so crossing the last review uses the same slide.
+  byRow.push(byRow.shift());
+  let first = 0;
+  const count = byRow.length;
+  function render(direction = 0) {
+    const visible = Number(getComputedStyle(viewport).getPropertyValue("--visible"));
+    track.replaceChildren();
+    for (let slot = -1; slot <= visible; slot++) {
+      const { group, review } = byRow[(first + slot + count) % count];
+      track.insertAdjacentHTML("beforeend", reviewCard(group, review));
+      track.lastElementChild.inert = slot < 0 || slot === visible;
+    }
+    const step = track.children[1].offsetLeft - track.children[0].offsetLeft;
+    track.style.transform = `translateX(${-step}px)`;
+    track.getAnimations().forEach(animation => animation.cancel());
+    if (direction && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      track.animate([
+        { transform: `translateX(${(direction - 1) * step}px)` },
+        { transform: `translateX(${-step}px)` }
+      ], { duration: 330, easing: "cubic-bezier(.2,.7,.2,1)" });
+    }
+    byId("voice-position").textContent = `${String(first + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
+  }
+  function move(direction) {
+    first = (first + direction + count) % count;
+    render(direction);
+  }
+  byId("voice-prev").onclick = () => move(-1);
+  byId("voice-next").onclick = () => move(1);
+  let start;
+  viewport.addEventListener("pointerdown", event => {
+    if (event.isPrimary) start = { x: event.clientX, y: event.clientY };
+  });
+  viewport.addEventListener("pointercancel", () => { start = null; });
+  viewport.addEventListener("pointerup", event => {
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
+  });
+  let width;
+  new ResizeObserver(([entry]) => {
+    if (width !== entry.contentRect.width) {
+      width = entry.contentRect.width;
+      render();
+    }
+  }).observe(viewport);
+  render();
 }
 
 function show(name) {
@@ -422,12 +458,6 @@ document.addEventListener("click", event => {
       renderCatalog();
       byId("query").focus();
       break;
-    case "review-prev":
-    case "review-next": {
-      const track = document.querySelector(".review-track");
-      track.scrollBy({ left: (track.firstElementChild.offsetWidth + 12) * (action === "review-prev" ? -1 : 1) });
-      break;
-    }
   }
 });
 
