@@ -5,7 +5,7 @@ const money = amount => new Intl.NumberFormat("ru-RU").format(amount) + "\u00A0�
 const nbsp = text => text.replace(/(^|[\s(])(в|во|к|ко|на|по|о|об|с|со|у|из|за|до|от|под|при|для|без|над) /giu, "$1$2\u00A0");
 const word = (n, variants) => new Intl.PluralRules("ru").select(n) === "one" ? variants[0] :
   new Intl.PluralRules("ru").select(n) === "few" ? variants[1] : variants[2];
-const audienceName = { women: "Женщинам", men: "Мужчинам" };
+const audienceName = { women: "Женщинам", men: "Мужчинам", all: "Keanu" };
 const models = new Map(products.map(product => [product.id, product]));
 const dialogs = { product: byId("product-dialog"), cart: byId("cart-dialog"), checkout: byId("checkout-dialog") };
 const filter = { audience: "all", department: "", query: "", category: "", size: "", sort: "" };
@@ -50,7 +50,7 @@ const productPrice = variant => hasPrice(variant) ? money(variant.price) : "Це
 const reviewsByProduct = new Map(reviewGroups.map(group => [group.productId, group]));
 
 function matchesAudience(product) {
-  return filter.audience === "all" || product.audience === filter.audience;
+  return filter.audience === "all" || product.audience === "all" || product.audience === filter.audience;
 }
 
 function matchesDepartment(product) {
@@ -109,31 +109,43 @@ function updateFilterOptions() {
   sizeSelect.disabled = sizeLabels.length === 0;
 }
 
+let catalogLimit = 36;
+let previousFilter = "";
+byId("more-products").addEventListener("click", () => {
+  catalogLimit += 36;
+  renderCatalog();
+});
 function renderCatalog() {
+  const activeFilter = JSON.stringify([filter, favoritesOnly]);
+  if (previousFilter !== activeFilter) {
+    previousFilter = activeFilter;
+    catalogLimit = 36;
+  }
   byId("favorites-filter").setAttribute("aria-pressed", String(favoritesOnly));
   const matches = visibleProducts();
   const department = catalogDepartments.find(item => item.id === filter.department);
   const scope = filter.category || department?.name || "Все разделы";
   const results = matches.length + " " + word(matches.length, ["модель", "модели", "моделей"]);
-  byId("results").textContent = results + " в прототипе · " + scope;
+  byId("results").textContent = results + " · " + scope;
   const selectedDepartment = filter.category ? catalogLeaf.get(filter.category) : department;
   const hasSample = products.some(product => matchesDepartment(product) && (!filter.category || product.category === filter.category));
   const empty = selectedDepartment && !hasSample && !filter.query
-    ? `<div class="empty"><p>Для этого раздела карточки в&nbsp;прототипе ещё не добавлены.</p>
+    ? `<div class="empty"><p>Больше товаров раздела можно посмотреть у&nbsp;продавца.</p>
          <a class="button" href="${selectedDepartment.url}" target="_blank" rel="noopener">Смотреть раздел на&nbsp;Wildberries ↗</a></div>`
     : `<div class="empty"><p>По вашему запросу ничего не нашлось.</p>
          <button class="button" type="button" data-action="reset">Сбросить фильтры</button></div>`;
-  byId("products").innerHTML = matches.map(({ id, name, category, variants }) => {
+  byId("more-products").hidden = matches.length <= catalogLimit;
+  byId("products").innerHTML = matches.slice(0, catalogLimit).map(({ id, name, category, variants }) => {
     const variant = variants[0];
     return `<article class="product-card">
       ${favoriteControl(id)}
       <button type="button" class="product-open" data-action="product" data-id="${id}">
         <span class="product-picture" style="background:${variant.ground}">
-          <img loading="lazy" src="assets/${variant.image}.jpg" alt="">
+          <img loading="lazy" src="${variant.photo || `assets/${variant.image}.jpg`}" alt="">
           <span class="card-arrow" aria-hidden="true">↗</span>
         </span>
         <span class="product-meta"><span class="product-name">${nbsp(name)}</span><span class="price">${productPrice(variant)}</span></span>
-        <span class="card-sub">${nbsp(category)} · ${variants.length} ${word(variants.length, ["цвет", "цвета", "цветов"])}</span>
+        <span class="card-sub">${nbsp(category)}${variant.color ? ` · ${variants.length} ${word(variants.length, ["цвет", "цвета", "цветов"])}` : ` · № ${variant.sku}`}</span>
       </button>
     </article>`;
   }).join("") || empty;
@@ -262,20 +274,20 @@ function renderProduct(product) {
   dialogs.product.innerHTML = dialogTitle("product", product.name) +
     `<div class="product-detail">
       <div class="product-picture detail-picture" style="background:${variant.ground}">
-        <img src="assets/${variant.image}.jpg" alt="Демонстрационное изображение товара">
+        <img src="${variant.photo || `assets/${variant.image}.jpg`}" alt="${variant.photo ? "Фото товара" : "Иллюстрация модели"}">
       </div>
       <div class="detail-main">
         <p class="note">${audienceName[product.audience]} · ${nbsp(product.category)}</p>
         <p class="price" id="detail-price">${productPrice(variant)}</p>
         <p>${nbsp(product.description)}</p>
-        <div><span class="field-label">Цвет</span><div class="choices" role="group" aria-label="Цвет">
+        <div ${variant.color ? "" : "hidden"}><span class="field-label">Цвет</span><div class="choices" role="group" aria-label="Цвет">
           ${product.variants.map((item, index) => `<button class="choice" type="button" data-action="color" data-sku="${item.sku}" aria-pressed="${index === 0}">
             <span class="swatch" aria-hidden="true" style="--swatch:${item.swatch}"></span>${nbsp(item.color)}
           </button>`).join("")}
         </div></div>
         ${sizes}
         ${buy}
-        ${hasPrice(variant) ? '<p class="note">Тестовый выбор. Цена и&nbsp;наличие указаны у продавца.</p>' : ''}
+        ${hasPrice(variant) ? '<p class="note">Актуальные цены и&nbsp;наличие — у&nbsp;продавца.</p>' : ''}
         ${product.composition ? `<details><summary>Состав${product.care ? " и уход" : ""}</summary><p>${nbsp(product.composition)} ${nbsp(product.care || "")}</p></details>` : ""}
         <a id="product-source" class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">Карточка товара · ${sellerName(variant)} ↗</a>
       </div>
@@ -291,7 +303,7 @@ function selectColor(sku) {
   byId("product-source").href = variantUrl(variant);
   byId("product-source").textContent = "Карточка товара · " + sellerName(variant) + " ↗";
   dialogs.product.querySelector(".detail-picture").style.background = variant.ground;
-  dialogs.product.querySelector(".detail-picture img").src = "assets/" + variant.image + ".jpg";
+  dialogs.product.querySelector(".detail-picture img").src = variant.photo || "assets/" + variant.image + ".jpg";
   dialogs.product.querySelectorAll('[data-action="color"]').forEach(button => button.setAttribute("aria-pressed", button.dataset.sku === sku));
 }
 
@@ -312,7 +324,7 @@ function renderCart() {
   dialogs.cart.innerHTML = dialogTitle("cart", "Корзина") + (lines.length
     ? `<ul class="basket-lines">${lines.map(({ index, size, quantity, name, variant, sum }) => `
       <li class="basket-line">
-        <img src="assets/${variant.image}.jpg" alt="" style="background:${variant.ground}">
+        <img src="${variant.photo || `assets/${variant.image}.jpg`}" alt="" style="background:${variant.ground}">
         <div><strong>${name}</strong><p>${nbsp(variant.color)}${size ? " · " + size : ""}</p>
           <div class="quantity">
             <button type="button" data-action="decrease" data-index="${index}" aria-label="${quantity === 1 ? "Удалить" : "Уменьшить количество"}: ${name}">−</button>
@@ -335,14 +347,14 @@ function renderCheckout() {
     `).join("")}</div>
     <p class="total"><span>Товары</span><span>${basketTotal(lines)}</span></p>
     <details class="checkout-terms" open><summary>Доставка, оплата и&nbsp;возврат</summary>
-      <p class="note">Условия самостоятельного магазина уточняются. Для&nbsp;реальной покупки проверьте условия у&nbsp;продавца.</p>
+      <p class="note">Условия покупки указаны на&nbsp;странице товара у&nbsp;продавца.</p>
     </details>
-    <p class="note">В&nbsp;демозаказе можно указать вымышленные контакты. Оплаты и&nbsp;отправки данных не&nbsp;будет.</p>
+    <p class="note">Контакты можно пропустить. Подборка хранится в&nbsp;вашем браузере. Для&nbsp;покупки перейдите к&nbsp;продавцу.</p>
     <form class="checkout-form">
-      <label class="form-field">Имя <input name="name" autocomplete="off" required maxlength="80"></label>
-      <label class="form-field">Электронная почта <input name="email" type="email" autocomplete="off" placeholder="name@example.com" required maxlength="120"></label>
-      <label class="form-field">Город <input name="city" autocomplete="off" required maxlength="80"></label>
-      <button class="button primary modal-action" type="submit">Подтвердить демозаказ <span aria-hidden="true">↗</span></button>
+      <label class="form-field">Имя <input name="name" autocomplete="off" maxlength="80"></label>
+      <label class="form-field">Электронная почта <input name="email" type="email" autocomplete="off" placeholder="name@example.com" maxlength="120"></label>
+      <label class="form-field">Город <input name="city" autocomplete="off" maxlength="80"></label>
+      <button class="button primary modal-action" type="submit">Посмотреть список покупок <span aria-hidden="true">↗</span></button>
       <button class="button modal-action" type="button" data-action="cart">Вернуться в корзину</button>
     </form>`;
 }
@@ -468,18 +480,8 @@ Object.values(dialogs).forEach(dialog => dialog.addEventListener("close", () => 
 }));
 dialogs.checkout.addEventListener("submit", event => {
   event.preventDefault();
-  const fields = [...event.target.querySelectorAll("input")];
-  const empty = fields.find(field => !field.value.trim());
-  if (empty) {
-    empty.setCustomValidity("Заполните это поле.");
-    empty.reportValidity();
-    empty.addEventListener("input", () => empty.setCustomValidity(""), { once: true });
-    return;
-  }
-  basket = [];
-  persistBasket();
-  dialogs.checkout.innerHTML = dialogTitle("checkout", "Демозаказ оформлен") +
-    `<div class="success-view"><p>Вы прошли оформление до конца. Оплата и доставка в демонстрации отключены.</p>
+  dialogs.checkout.innerHTML = dialogTitle("checkout", "Список покупок") +
+    `<div class="success-view"><p>Выбранные вещи сохранены в&nbsp;корзине. Для&nbsp;покупки откройте карточку у&nbsp;продавца.</p><ul>${describeBasket().map(({name,variant}) => `<li><a class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">${name} ↗</a></li>`).join("")}</ul>
       <a class="button primary" href="#catalog" data-action="close">Вернуться в каталог <span aria-hidden="true">↗</span></a>
     </div>`;
   dialogs.checkout.querySelector(".close").focus();

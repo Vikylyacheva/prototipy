@@ -7,16 +7,17 @@
   <meta name="page-type" content="product">
   <meta name="site-kind" content="other">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Прототип магазина keanu. Женская и мужская одежда, обувь и аксессуары. Каталог, выбор размера и корзина.">
+  <meta name="description" content="Keanu — женская и мужская одежда, обувь и аксессуары. Выбирайте вещи по образам или в каталоге.">
   <meta property="og:title" content="keanu — одежда на каждый день">
   <meta property="og:description" content="Женская и мужская одежда keanu">
   <title>keanu — одежда на каждый день</title>
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css?v=6">
   <script defer src="catalog.js?v=6"></script>
-  <link rel="stylesheet" href="runway.css?v=2">
-  <script defer src="shop.js?v=7"></script>
-  <script defer src="runway.js?v=1"></script>
+  <script defer src="assortment.js?v=1"></script>
+  <link rel="stylesheet" href="runway.css?v=3">
+  <script defer src="shop.js?v=8"></script>
+  <script defer src="runway.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">К&nbsp;содержанию</a>
@@ -79,6 +80,7 @@
       </div>
       <p class="results" id="results" role="status"></p>
       <div class="product-grid" id="products"></div>
+      <button class="button" type="button" id="more-products" hidden>Показать ещё</button>
       <noscript><p>Для&nbsp;фильтров и&nbsp;корзины включите JavaScript. <a href="https://www.wildberries.ru/brands/keanu">Каталог на&nbsp;Wildberries ↗</a></p></noscript>
     </section>
     <section class="trust" id="ratings" aria-labelledby="ratings-heading" data-moment="word-highlight">
@@ -99,9 +101,9 @@
       <div class="details-list">
         <details><summary>Как&nbsp;выбрать размер?</summary><p>Когда для&nbsp;модели есть мерки, в&nbsp;карточке доступна «Таблица размеров». Для&nbsp;обуви в&nbsp;ней указана длина стопы.</p></details>
         <details><summary>Как&nbsp;оформить заказ?</summary><p>Выберите размер, добавьте вещь в&nbsp;корзину и&nbsp;нажмите «Оформить заказ». Форма откроется со&nbsp;списком выбранных вещей.</p></details>
-        <details><summary>Как&nbsp;работают доставка и&nbsp;оплата?</summary><p>Для&nbsp;самостоятельного магазина условия доставки и&nbsp;оплаты уточняются. В&nbsp;прототипе доступно тестовое оформление. Условия реальной покупки смотрите в&nbsp;карточке на&nbsp;Wildberries.</p></details>
-        <details><summary>Где&nbsp;узнать условия возврата?</summary><p>Для&nbsp;заказа на&nbsp;Wildberries условия указаны на&nbsp;маркетплейсе. Правила возврата самостоятельного магазина уточняются.</p></details>
-        <details><summary>Как&nbsp;связаться по&nbsp;заказу?</summary><p>По&nbsp;заказам на&nbsp;маркетплейсе обращайтесь через&nbsp;личный кабинет Wildberries. Контакты самостоятельного магазина уточняются.</p></details>
+        <details><summary>Как&nbsp;работают доставка и&nbsp;оплата?</summary><p>Стоимость и&nbsp;срок доставки зависят от&nbsp;адреса. Актуальные условия указаны у&nbsp;продавца по&nbsp;ссылке в&nbsp;карточке товара.</p></details>
+        <details><summary>Где&nbsp;узнать условия возврата?</summary><p>Условия возврата смотрите у&nbsp;продавца, через которого оформлена покупка.</p></details>
+        <details><summary>Как&nbsp;связаться по&nbsp;заказу?</summary><p>По&nbsp;заказам на&nbsp;маркетплейсе обращайтесь через&nbsp;личный кабинет Wildberries.</p></details>
       </div>
     </section>
   </main>
@@ -115,7 +117,6 @@
         </div>
         <div>
           <p>Ежедневно с&nbsp;10:00 до&nbsp;21:00 МСК</p>
-          <p class="footer-note">График магазина в&nbsp;прототипе</p>
         </div>
         <nav class="footer-socials" aria-label="Wildberries и VKontakte">
           <a href="https://www.wildberries.ru/brands/keanu" target="_blank" rel="noopener">Wildberries</a>
@@ -131,7 +132,7 @@
       <li>Политика конфиденциальности</li>
       <li>Политика cookies</li>
     </ul>
-    <div class="wrap footer-bottom"><span>Прототип магазина · Виктория Чева</span><span>Изображения моделей и&nbsp;вещей созданы для&nbsp;прототипа</span></div>
+    <div class="wrap footer-bottom"><span>Дизайн · Виктория Чева</span><span>Keanu</span></div>
   </footer>
   <dialog id="product-dialog" class="modal product-modal" aria-labelledby="product-heading"></dialog>
   <dialog id="cart-dialog" class="modal cart-modal" aria-labelledby="cart-heading"></dialog>

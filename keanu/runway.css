@@ -13,13 +13,6 @@
 .campaign-half b { font-size:.8em; transition:transform .28s; }
 .campaign-half:hover b { transform:translate(3px,-3px); }
 .campaign-brand { position:sticky; top:36vh; margin:0; padding-top:.02em; text-align:center; font:600 clamp(110px,21vw,360px)/.93 Arial,sans-serif; letter-spacing:-.105em; color:white; pointer-events:none; z-index:2; }
-.campaign-picker { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); z-index:4; display:flex; gap:4px; background:white; padding:4px; }
-.campaign-picker a { width:44px; height:54px; }
-.campaign-picker img { height:100%; object-fit:cover; }
-.campaign-picker .explore-look { display:flex; align-items:center; width:max-content; padding-inline:10px; white-space:nowrap; font-size:12px; }
-.campaign-preview { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; opacity:0; transition:opacity .28s; background:#c7c7c7 var(--portrait) center 30% / cover no-repeat; z-index:3; }
-.campaign-preview.visible { opacity:1; }
-.campaign-preview img { width:auto; height:55%; border:8px solid white; }
 .runway { padding-block:clamp(36px,6vw,90px) 40px; }
 .runway-head { display:flex; justify-content:space-between; gap:16px; align-items:end; flex-wrap:wrap; margin-bottom:22px; }
 .runway h2,.catalog h2 { font-weight:500; margin:0; letter-spacing:-.065em; }
@@ -95,8 +88,6 @@
 }
 @media(max-width:380px) {
   .main-nav { font-size:10px; gap:4px; letter-spacing:0; }
-  .campaign-picker { max-width:calc(100% - 12px); }
-  .campaign-picker a:not(.explore-look) { width:38px; }
 }
 @media(max-width:490px) {
   .look-controls { display:grid; grid-template-columns:1fr 1fr; }
@@ -106,7 +97,7 @@
 @media(prefers-reduced-motion:reduce) {
   .campaign-brand { position:relative; top:0; }
   .pin span { animation:none; }
-  .figure,.campaign-preview { transition:none; }
+  .figure { transition:none; }
 }
 
 .product-picture img,.piece-open img,.piece-detail>img,.basket-line img { mix-blend-mode:multiply; }
@@ -138,3 +129,5 @@
   .voices-controls { gap:10px; }
   .trust .review { min-height:228px; }
 }
+#more-products { margin:24px auto 0; display:flex; }
+#more-products[hidden] { display:none; }
