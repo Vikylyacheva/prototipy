@@ -176,18 +176,16 @@ const products = [
 ];
 
 const outfits = [
-  { title: "Песок и замша", audience: "women", image: "look-1", items: [
-    ["winter-w", 0, 40, 35], ["longsleeve", 0, 50, 42], ["trousers", 0, 49, 67], ["suede-boots", 0, 54, 91]
-  ] },
-  { title: "Мягкий трикотаж", audience: "women", image: "look-2", items: [
-    ["sweatshirt-pink", 0, 50, 34], ["trousers", 2, 48, 65], ["chelsea", 0, 54, 91]
-  ] },
-  { title: "Городской пуховик", audience: "men", image: "look-3", items: [
-    ["winter-m", 0, 48, 34], ["high-boots", 0, 54, 91]
-  ] },
-  { title: "Длинная парка", audience: "men", image: "look-4", items: [
-    ["parka", 0, 50, 40], ["sneakers", 0, 54, 91]
-  ] },
+  {"audience": "women", "title": "Песок и бордо", "image": "women-1", "items": [["winter-w", 0, 30, 31], ["longsleeve", 0, 54, 36], ["trousers", 1, 56, 59], ["chelsea", 0, 55, 90], ["cuff", 0, 31, 14], ["ushanka", 0, 50, 8]]},
+  {"audience": "women", "title": "Розовый свитшот", "image": "women-2", "items": [["rf-424624", 0, 31, 25], ["sweatshirt-pink", 0, 58, 31], ["rf-484508", 0, 56, 61], ["suede-boots", 0, 55, 91], ["rf-491855", 0, 32, 40], ["rf-370762", 0, 49, 7]]},
+  {"audience": "women", "title": "Куртка с контрастным воротником", "image": "women-3", "items": [["rf-424650", 0, 31, 25], ["cardigan", 0, 57, 33], ["rf-484536", 0, 60, 60], ["chelsea", 0, 50, 91], ["backpack", 0, 31, 41], ["rf-471507", 0, 53, 8]]},
+  {"audience": "women", "title": "Светлая куртка", "image": "women-4", "items": [["rf-424680", 0, 38, 29], ["tee-basic", 0, 59, 30], ["trousers", 2, 64, 58], ["suede-boots", 0, 57, 90], ["rf-491755", 0, 35, 69], ["rf-391716", 0, 59, 7]]},
+  {"audience": "women", "title": "Лимонный лонгслив", "image": "women-5", "items": [["rf-424685", 0, 30, 28], ["longsleeve", 1, 52, 30], ["trousers", 0, 55, 63], ["chelsea", 0, 53, 91], ["rf-378590", 0, 35, 43], ["rf-471508", 0, 48, 8]]},
+  {"audience": "men", "title": "Чёрная стёганая куртка", "image": "men-1", "items": [["winter-m", 0, 29, 28], ["rf-467367", 0, 57, 33], ["trousers", 2, 61, 61], ["high-boots", 0, 61, 92], ["rf-428861", 0, 34, 51], ["rf-371904", 0, 51, 6]]},
+  {"audience": "men", "title": "Длинная парка", "image": "men-2", "items": [["parka", 0, 30, 30], ["tee-basic", 0, 58, 32], ["rf-484540", 0, 58, 60], ["sneakers", 0, 50, 92], ["rf-469496", 0, 55, 17], ["rf-471510", 0, 52, 6]]},
+  {"audience": "men", "title": "Оливковый бомбер", "image": "men-3", "items": [["rf-395726", 0, 31, 30], ["cardigan", 0, 52, 31], ["rf-484544", 0, 56, 59], ["rf-446847", 0, 53, 92], ["rf-515266", 0, 50, 16], ["rf-471507", 0, 47, 6]]},
+  {"audience": "men", "title": "Куртка и худи", "image": "men-4", "items": [["rf-395689", 0, 69, 33], ["rf-520453", 0, 45, 33], ["rf-477330", 0, 51, 62], ["high-boots", 0, 56, 92], ["rf-428861", 0, 69, 52], ["rf-371913", 0, 48, 6]]},
+  {"audience": "men", "title": "Светлый трикотаж", "image": "men-5", "items": [["rf-431312", 0, 66, 32], ["rf-484338", 0, 50, 31], ["rf-484508", 0, 50, 61], ["rf-446855", 0, 48, 92], ["rf-469497", 0, 46, 15], ["rf-471508", 0, 41, 6]]}
 ];
 
 const catalogDepartments = [

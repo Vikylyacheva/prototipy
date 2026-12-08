@@ -1,135 +1,132 @@
 "use strict";
 
+const lookSection = byId("runway");
 const scene = byId("stage-lane");
-const itemPanel = byId("look-items");
-let currentLook = 0;
-let collection = "all";
-let detailIndex = null;
+const slots = ["Верхняя одежда", "Верх", "Низ", "Обувь", "Аксессуары", "Головной убор"];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const lookNumbers = () => outfits.map((look, i) => i).filter(i => collection === "all" || outfits[i].audience === collection);
-const pieces = () => outfits[currentLook].items.map(([id, colorIndex, x, y]) => {
+const chosenLooks = { women: 0, men: outfits.findIndex(look => look.audience === "men") };
+let collection = "women";
+const currentLook = () => outfits[chosenLooks[collection]];
+const lookNumbers = () => outfits.map((_, index) => index).filter(index => outfits[index].audience === collection);
+const pieces = () => currentLook().items.map(([id, variantIndex, x, y]) => {
   const product = models.get(id);
-  return { product, variant: product.variants[colorIndex], x, y };
+  return { product, variant: product.variants[variantIndex], x, y };
 });
-const sizeField = (product, i) => `<label class="form-field">Размер<select required name="size-${i}"><option value="">Выберите размер</option>${product.sizes.map(([size]) => `<option>${size}</option>`).join("")}</select></label>`;
-const priceOfLook = () => money(pieces().reduce((sum, item) => sum + item.variant.price, 0));
-const portrait = (i, alt = "") => `<img src="assets/${outfits[i].image}.jpg" alt="${alt}" draggable="false">`;
-
-function drawItems() {
-  const items = pieces();
-  if (detailIndex === null) {
-    itemPanel.innerHTML = `<h3>В&nbsp;этом образе</h3><div class="piece-grid">${items.map(({product, variant}, i) =>
-      `<div class="piece"><button type="button" class="piece-open" data-piece="${i}"><img src="assets/${variant.image}.jpg" alt=""><span>${nbsp(product.name)}</span><strong>${money(variant.price)}</strong></button>${favoriteControl(product.id)}</div>`
-    ).join("")}</div>`;
-    return;
-  }
-  const {product, variant} = items[detailIndex];
-  itemPanel.innerHTML = `<button class="back-link" type="button" data-items>← Все вещи</button>
-    <div class="piece-detail"><img src="assets/${variant.image}.jpg" alt=""><div>${favoriteControl(product.id)}<h3>${nbsp(product.name)}</h3><strong>${money(variant.price)}</strong>
-    <p>${nbsp(product.description)}</p><p>${nbsp(variant.color)}</p>
-    <form data-single>${sizeField(product, detailIndex)}<button class="button primary">В&nbsp;корзину</button></form></div></div>`;
-}
+const photo = variant => variant.photo || `assets/${variant.image}.jpg`;
+const portrait = index => `assets/looks/${outfits[index].image}.webp`;
+const total = items => money(items.reduce((sum, {variant}) => sum + variant.price, 0));
 
 function renderRunway(direction = 0) {
+  const index = chosenLooks[collection];
   const list = lookNumbers();
-  const index = list.indexOf(currentLook);
-  const previousPositions = new Map(Array.from(byId("look-previews").children,
-    button => [Number(button.dataset.look), button.getBoundingClientRect()]));
-  const old = scene.firstElementChild;
+  const position = list.indexOf(index);
+  const items = pieces();
+  const preview = byId("look-previews");
+  const origins = new Map([...preview.children].map(el => [el.dataset.look, el.getBoundingClientRect().left]));
+  byId("look-items").innerHTML = items.map(({product,variant}, i) =>
+    `<article class="look-card">
+      <button class="look-item" data-piece="${i}" type="button" aria-label="${slots[i]} — ${product.name}">
+        <img src="${photo(variant)}" alt="" loading="lazy">
+        <span>${nbsp(slots[i])}</span><strong>${money(variant.price)}</strong>
+      </button>
+      <button class="look-bag" type="button" data-add-piece="${i}" aria-label="В корзину — ${product.name}"><span class="bag-icon icon" aria-hidden="true"></span></button>
+    </article>`).join("");
+  const previous = scene.firstElementChild;
   const figure = document.createElement("div");
-  figure.className = "figure";
-  figure.innerHTML = portrait(currentLook, outfits[currentLook].title) + pieces().map(({product, x, y}, i) =>
-    `<button type="button" class="pin" data-piece="${i}" style="left:${x}%;top:${y}%" aria-label="${product.name}"><span></span></button>`).join("");
+  figure.className = "look-figure";
+  figure.innerHTML = `<img src="${portrait(index)}" alt="${currentLook().title}" draggable="false">` +
+    items.map(({product,x,y}, i) => `<button class="look-dot" type="button" data-piece="${i}" style="left:${x}%;top:${y}%" aria-label="${slots[i]} — ${product.name}"><span aria-hidden="true"></span></button>`).join("");
   scene.replaceChildren(figure);
-  if (old && direction && !reduceMotion.matches) {
-    old.inert = true;
-    old.className = "figure outgoing";
-    scene.append(old);
-    old.animate([{transform:"translateX(0) scale(1)"},{transform:`translateX(${-direction * 100}%) scale(.48)`,opacity:0}], {duration:480,fill:"forwards"}).finished.then(() => old.remove());
-    figure.animate([{transform:`translateX(${direction * 90}%) scale(.52)`,opacity:.45},{transform:"translateX(0) scale(1)",opacity:1}], {duration:480,easing:"cubic-bezier(.22,.7,.25,1)"});
-  }
-  drawItems();
-  byId("look-title").textContent = outfits[currentLook].title;
-  byId("look-total").textContent = priceOfLook();
-  byId("look-styling").hidden = outfits[currentLook].audience !== "men";
-  byId("look-index").textContent = String(index+1).padStart(2,"0") + " / " + String(list.length).padStart(2,"0");
-  byId("look-previews").innerHTML = list.slice(index+1).concat(list.slice(0,index)).map(i =>
-    `<button type="button" data-look="${i}" aria-label="Образ «${outfits[i].title}»">${portrait(i)}</button>`).join("");
-  if (direction && !reduceMotion.matches) {
-    for (const thumb of byId("look-previews").children) {
-      const before = previousPositions.get(Number(thumb.dataset.look));
-      const after = thumb.getBoundingClientRect();
-      const start = before ? `translate(${before.x-after.x}px,${before.y-after.y}px)` : "scale(.65)";
-      thumb.animate([{transform:start, opacity:.55},{transform:"none", opacity:1}], {duration:420,easing:"ease-out"});
+  const other = list.slice(position + 1).concat(list.slice(0,position));
+  preview.innerHTML = other.map(i =>
+    `<button type="button" data-look="${i}" aria-label="Выбрать образ «${outfits[i].title}»"><img src="${portrait(i)}" alt="" draggable="false"></button>`).join("");
+  if (direction && previous && !reduceMotion.matches) {
+    previous.inert = true;
+    scene.append(previous);
+    const timing = {duration:380,easing:"cubic-bezier(.22,.72,.25,1)"};
+    previous.animate([{opacity:1,transform:"none"},{opacity:0,transform:`translateX(${-direction * 35}%) scale(.86)`}], {...timing,fill:"forwards"}).finished.then(() => previous.remove());
+    figure.animate([{opacity:0,transform:`translateX(${direction * 40}%) scale(.86)`},{opacity:1,transform:"none"}],timing);
+    for (const thumb of preview.children) {
+      const origin = origins.get(thumb.dataset.look);
+      const dx = origin === undefined ? direction * thumb.offsetWidth : origin - thumb.getBoundingClientRect().left;
+      thumb.animate([{transform:`translateX(${dx}px)`,opacity:.4},{transform:"none",opacity:1}],timing);
     }
   }
-  for (const button of byId("look-genders").children) button.setAttribute("aria-pressed", String(button.dataset.collection === collection));
-}
-function changeLook(i, direction = 1) {
-  currentLook = i;
-  detailIndex = null;
-  renderRunway(direction);
-}
-function advanceLook(step) {
-  const list = lookNumbers();
-  changeLook(list[(list.indexOf(currentLook) + step + list.length) % list.length], step);
+  byId("look-index").textContent = `${position + 1} / ${list.length}`;
+  byId("look-total").textContent = total(items);
+  for (const button of byId("look-genders").children) button.setAttribute("aria-pressed",String(button.dataset.collection === collection));
 }
 
-byId("look-genders").innerHTML = [["all","Все"],["women","Женские"],["men","Мужские"]].map(([key,title]) =>
+function advanceLook(step) {
+  const list = lookNumbers();
+  const position = list.indexOf(chosenLooks[collection]);
+  chosenLooks[collection] = list[(position + step + list.length) % list.length];
+  renderRunway(step);
+}
+
+function openLookPiece(index, buy) {
+  const {product,variant} = pieces()[index];
+  if (buy && !product.sizes.length) {
+    addBasketLine(product,variant,"");
+    persistBasket();
+    renderCart();
+    show("cart");
+    return;
+  }
+  selected = {product,variant,size:null};
+  renderProduct(product);
+  selectColor(variant.sku);
+  show("product");
+  if (buy) dialogs.product.querySelector('[data-action="size"]')?.focus();
+}
+
+function openLookBundle() {
+  const items = pieces();
+  dialogs.product.innerHTML = dialogTitle("product","Весь образ") +
+    `<form class="look-bundle">${items.map(({product,variant}, i) =>
+      `<div class="look-line"><img src="${photo(variant)}" alt=""><div><strong>${nbsp(product.name)}</strong>
+        <p>${money(variant.price)}</p>${product.sizes.length ? `<label>Размер <select name="size-${i}" required><option value="">Выберите</option>${product.sizes.map(([size])=>`<option>${size}</option>`).join("")}</select></label>` : ""}</div></div>`).join("")}
+      <button type="submit" class="button primary">В&nbsp;корзину · ${total(items)}</button></form>`;
+  dialogs.product.querySelector("form").addEventListener("submit", event => {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    items.forEach(({product,variant}, i) => addBasketLine(product,variant,values.get("size-"+i) || ""));
+    persistBasket();
+    renderCart();
+    show("cart");
+  });
+  show("product");
+}
+
+byId("look-genders").innerHTML = [["women","Женщины"],["men","Мужчины"]].map(([key,title]) =>
   `<button type="button" data-collection="${key}">${title}</button>`).join("");
-byId("runway").addEventListener("click", event => {
+lookSection.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
   const data = button.dataset;
-  if (data.collection) {
+  if (data.collection && collection !== data.collection) {
     collection = data.collection;
-    const list = lookNumbers();
-    changeLook(list.includes(currentLook) ? currentLook : list[0], 0);
+    renderRunway();
   } else if (data.step) advanceLook(Number(data.step));
-  else if (data.look !== undefined) changeLook(Number(data.look));
-  else if (data.piece !== undefined) {
-    detailIndex = Number(data.piece);
-    const item = pieces()[detailIndex];
-    const figure = scene.firstElementChild;
-    figure.style.transformOrigin = item.x + "% " + item.y + "%";
-    figure.classList.add("zoom");
-    drawItems();
-    itemPanel.querySelector("[data-items]").focus({preventScroll:true});
-    if (matchMedia("(max-width:760px)").matches) itemPanel.scrollIntoView({block:"nearest"});
-  } else if (data.items !== undefined) {
-    const index = detailIndex;
-    detailIndex = null;
-    scene.firstElementChild.classList.remove("zoom");
-    drawItems();
-    itemPanel.querySelector(`[data-piece="${index ?? 0}"]`)?.focus({preventScroll:true});
-  } else if (button.id === "buy-look") {
-    scene.firstElementChild.classList.remove("zoom");
-    detailIndex = null;
-    itemPanel.innerHTML = `<button class="back-link" type="button" data-items>← Все вещи</button><form data-bundle><h3>Собрать образ</h3>
-      ${pieces().map(({product,variant},i) => `<div class="bundle-line"><strong>${nbsp(product.name)}</strong><small>${nbsp(variant.color)} · ${money(variant.price)}</small>${sizeField(product,i)}</div>`).join("")}
-      <button class="button primary">В&nbsp;корзину · ${priceOfLook()}</button></form>`;
-    itemPanel.querySelector("select").focus();
-  }
-});
-itemPanel.addEventListener("submit", event => {
-  event.preventDefault();
-  const form = event.target;
-  const values = new FormData(form);
-  pieces().forEach(({product,variant}, i) => {
-    if (form.hasAttribute("data-bundle") || i === detailIndex) addBasketLine(product, variant, values.get("size-"+i));
-  });
-  persistBasket();
-  renderCart();
-  show("cart");
+  else if (data.look !== undefined) {
+    chosenLooks[collection] = Number(data.look);
+    renderRunway(1);
+    byId("look-previews").firstElementChild.focus({preventScroll:true});
+  } else if (data.piece !== undefined) openLookPiece(Number(data.piece),false);
+  else if (data.addPiece !== undefined) openLookPiece(Number(data.addPiece),true);
+  else if (button.id === "buy-look") openLookBundle();
 });
 
 let swipeStart;
-byId("stage").addEventListener("pointerdown",event => { swipeStart = [event.clientX,event.clientY]; });
-byId("stage").addEventListener("pointerup",event => {
-  if (!swipeStart || event.target.closest("button")) return;
-  const dx = event.clientX-swipeStart[0];
-  if (Math.abs(dx)>50 && Math.abs(dx)>Math.abs(event.clientY-swipeStart[1])) advanceLook(dx<0?1:-1);
-  swipeStart = null;
+const stage = byId("stage");
+stage.addEventListener("pointerdown", event => {
+  if (!event.target.closest("button")) swipeStart = [event.clientX,event.clientY];
 });
-byId("stage").addEventListener("pointercancel", () => { swipeStart = null; });
+stage.addEventListener("pointerup", event => {
+  if (!swipeStart) return;
+  const dx = event.clientX - swipeStart[0], dy = event.clientY - swipeStart[1];
+  swipeStart = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) advanceLook(dx < 0 ? 1 : -1);
+});
+stage.addEventListener("pointercancel", () => { swipeStart = null; });
 renderRunway();
