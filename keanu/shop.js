@@ -1,0 +1,481 @@
+"use strict";
+
+const byId = id => document.getElementById(id);
+const money = amount => new Intl.NumberFormat("ru-RU").format(amount) + "\u00A0₽";
+const nbsp = text => text.replace(/(^|[\s(])(в|во|к|ко|на|по|о|об|с|со|у|из|за|до|от|под|при|для|без|над) /giu, "$1$2\u00A0");
+const word = (n, variants) => new Intl.PluralRules("ru").select(n) === "one" ? variants[0] :
+  new Intl.PluralRules("ru").select(n) === "few" ? variants[1] : variants[2];
+const audienceName = { women: "Женщинам", men: "Мужчинам" };
+const models = new Map(products.map(product => [product.id, product]));
+const dialogs = { product: byId("product-dialog"), cart: byId("cart-dialog"), checkout: byId("checkout-dialog") };
+const filter = { audience: "all", department: "", query: "", category: "", size: "", sort: "" };
+let favoritesOnly = false;
+let favorites;
+try { favorites = new Set(JSON.parse(localStorage.getItem("keanu-favorites") || "[]")); }
+catch { favorites = new Set(); }
+const storageKey = "keanu-prototype-basket-v1";
+
+let selected = null;
+let basket;
+let toastTimer;
+let shouldReturnFocus = true;
+let focusOrigin = null;
+
+function loadBasket() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    return saved.filter(line => {
+      const model = models.get(line.id);
+      return model && (model.sizes.length ? model.sizes.some(size => size[0] === line.size) : line.size === "") &&
+        model.variants.some(variant => variant.sku === line.sku && hasPrice(variant)) &&
+        Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 99;
+    });
+  } catch {
+    return [];
+  }
+}
+
+function persistBasket() {
+  try { localStorage.setItem(storageKey, JSON.stringify(basket)); } catch {}
+  const count = basket.reduce((sum, line) => sum + line.quantity, 0);
+  byId("bag-count").textContent = count;
+  document.querySelector(".bag-button").setAttribute("aria-label", "Корзина, " + count + " " + word(count, ["товар", "товара", "товаров"]));
+}
+
+const catalogLeaf = new Map(catalogDepartments.flatMap(department => department.categories.map(name => [name, department])));
+const variantUrl = variant => variant.url || source(variant.sku);
+const sellerName = variant => variant.seller || "Wildberries";
+const hasPrice = variant => Number.isFinite(variant.price);
+const productPrice = variant => hasPrice(variant) ? money(variant.price) : "Цена на странице товара";
+const reviewsByProduct = new Map(reviewGroups.map(group => [group.productId, group]));
+
+function matchesAudience(product) {
+  return filter.audience === "all" || product.audience === filter.audience;
+}
+
+function matchesDepartment(product) {
+  return !filter.department || catalogLeaf.get(product.category).id === filter.department;
+}
+
+function visibleProducts() {
+  const query = filter.query.toLocaleLowerCase("ru").trim().replaceAll("ё", "е");
+  const matches = products.filter(product =>
+    (!favoritesOnly || favorites.has(product.id)) && matchesAudience(product) && matchesDepartment(product) &&
+    (!filter.category || product.category === filter.category) &&
+    (!filter.size || product.sizes.some(size => size[0] === filter.size)) &&
+    query.split(/\s+/).every(term => [product.name, product.category, ...product.variants.flatMap(item => [item.sku, item.color])]
+      .join(" ").toLocaleLowerCase("ru").replaceAll("ё", "е").includes(term))
+  );
+  if (filter.sort) matches.sort((a, b) => {
+    const first = a.variants[0].price;
+    const second = b.variants[0].price;
+    if (first === null || second === null) return Number(first === null) - Number(second === null);
+    return (first - second) * (filter.sort === "low" ? 1 : -1);
+  });
+  return matches;
+}
+
+function renderCatalogMap() {
+  byId("departments").innerHTML = [ { id: "", name: "Все разделы" }, ...catalogDepartments ].map(department =>
+    `<button type="button" class="department-button" data-action="department" data-department="${department.id}" aria-pressed="false">${nbsp(department.name)}</button>`
+  ).join("");
+  byId("catalog-map-list").innerHTML = catalogDepartments.map(department => `<section class="map-department">
+    <h3><button type="button" data-action="map-category" data-department="${department.id}">${nbsp(department.name)} <span aria-hidden="true">↗</span></button></h3>
+    <ul>${department.categories.map(name => `<li><button type="button" data-action="map-category" data-department="${department.id}" data-category="${name}">${nbsp(name)}</button></li>`).join("")}</ul>
+  </section>`).join("");
+}
+
+function updateFilterOptions() {
+  const category = byId("category");
+  category.replaceChildren(new Option("Все категории", ""));
+  const groups = filter.department
+    ? catalogDepartments.filter(department => department.id === filter.department)
+    : catalogDepartments;
+  for (const department of groups) {
+    const group = document.createElement("optgroup");
+    group.label = department.name;
+    department.categories.forEach(name => group.append(new Option(name, name)));
+    category.append(group);
+  }
+  category.value = filter.category;
+  const options = products.filter(product => matchesAudience(product) && matchesDepartment(product) &&
+    (!filter.category || product.category === filter.category));
+  const sizeLabels = [...new Set(options.flatMap(product => product.sizes.map(([size]) => size)))];
+  const sizeSelect = byId("size-filter");
+  sizeSelect.replaceChildren(new Option("Все размеры", ""));
+  sizeLabels.forEach(size => sizeSelect.add(new Option(size, size)));
+  if (!sizeLabels.includes(filter.size)) filter.size = "";
+  sizeSelect.value = filter.size;
+  sizeSelect.disabled = sizeLabels.length === 0;
+}
+
+function renderCatalog() {
+  byId("favorites-filter").setAttribute("aria-pressed", String(favoritesOnly));
+  const matches = visibleProducts();
+  const department = catalogDepartments.find(item => item.id === filter.department);
+  const scope = filter.category || department?.name || "Все разделы";
+  const results = matches.length + " " + word(matches.length, ["модель", "модели", "моделей"]);
+  byId("results").textContent = results + " в прототипе · " + scope;
+  const selectedDepartment = filter.category ? catalogLeaf.get(filter.category) : department;
+  const hasSample = products.some(product => matchesDepartment(product) && (!filter.category || product.category === filter.category));
+  const empty = selectedDepartment && !hasSample && !filter.query
+    ? `<div class="empty"><p>Для этого раздела карточки в&nbsp;прототипе ещё не добавлены.</p>
+         <a class="button" href="${selectedDepartment.url}" target="_blank" rel="noopener">Смотреть раздел на&nbsp;Wildberries ↗</a></div>`
+    : `<div class="empty"><p>По вашему запросу ничего не нашлось.</p>
+         <button class="button" type="button" data-action="reset">Сбросить фильтры</button></div>`;
+  byId("products").innerHTML = matches.map(({ id, name, category, variants }) => {
+    const variant = variants[0];
+    return `<article class="product-card">
+      ${favoriteControl(id)}
+      <button type="button" class="product-open" data-action="product" data-id="${id}">
+        <span class="product-picture" style="background:${variant.ground}">
+          <img loading="lazy" src="assets/${variant.image}.jpg" alt="">
+          <span class="card-arrow" aria-hidden="true">↗</span>
+        </span>
+        <span class="product-meta"><span class="product-name">${nbsp(name)}</span><span class="price">${productPrice(variant)}</span></span>
+        <span class="card-sub">${nbsp(category)} · ${variants.length} ${word(variants.length, ["цвет", "цвета", "цветов"])}</span>
+      </button>
+    </article>`;
+  }).join("") || empty;
+  document.querySelectorAll(".tabs button").forEach(button => button.setAttribute("aria-pressed", button.dataset.audience === filter.audience));
+  document.querySelectorAll(".department-button").forEach(button => button.setAttribute("aria-pressed", button.dataset.department === filter.department));
+}
+
+function resetFilters() {
+  Object.assign(filter, { query: "", department: "", category: "", size: "", sort: "" });
+  ["query", "sort"].forEach(id => byId(id).value = "");
+  updateFilterOptions();
+}
+
+function reviewCard(group, review) {
+  return `<article class="review">
+    <div class="review-person"><span aria-hidden="true">${review.name[0]}</span><div><strong>${review.name}</strong><time>${review.date}</time></div></div>
+    <blockquote>«${nbsp(review.text)}»</blockquote>
+    <a class="text-link" href="${group.sourceUrl}" target="_blank" rel="noopener">Источник · Wildberries ↗</a>
+  </article>`;
+}
+
+function ratingSection() {
+  const byRow = reviewGroups.reduce((ordered, group) => {
+    group.entries.forEach((review, index) => (ordered[index] ??= []).push({ group, review }));
+    return ordered;
+  }, []).flat();
+  byId("rating-list").innerHTML = `
+    <div class="review-track" tabindex="0" role="region" aria-label="Лента отзывов покупателей">
+      ${byRow.map(({ group, review }) => reviewCard(group, review)).join("")}
+    </div>
+    <div class="review-arrows">
+      <button class="choice" type="button" data-action="review-prev" aria-label="Предыдущий отзыв" disabled>←</button>
+      <button class="choice" type="button" data-action="review-next" aria-label="Следующий отзыв">→</button>
+    </div>`;
+  const track = document.querySelector(".review-track");
+  const syncArrows = () => {
+    document.querySelector('[data-action="review-prev"]').disabled = track.scrollLeft <= 1;
+    document.querySelector('[data-action="review-next"]').disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+  };
+  track.addEventListener("scroll", syncArrows, { passive: true });
+  new ResizeObserver(syncArrows).observe(track);
+  syncArrows();
+}
+
+function show(name) {
+  const current = Object.values(dialogs).find(dialog => dialog.open);
+  if (current) {
+    shouldReturnFocus = false;
+    current.close();
+    shouldReturnFocus = true;
+  } else {
+    focusOrigin = document.activeElement;
+  }
+  dialogs[name].showModal();
+  dialogs[name].scrollTop = 0;
+  dialogs[name].querySelector(".close")?.focus({ preventScroll: true });
+}
+
+function dialogTitle(kind, title) {
+  return `<div class="modal-top">
+    <h2 id="${kind}-heading">${title}</h2>
+    <button class="icon-button close" type="button" data-action="close" aria-label="Закрыть">×</button>
+  </div>`;
+}
+
+function measurements(product) {
+  if (product.shoe) return `<details><summary>Таблица размеров</summary>
+    <table class="measurements" aria-label="Размеры обуви"><thead><tr><th scope="col">Размер</th><th scope="col">Длина стопы, см</th></tr></thead>
+    <tbody>${product.sizes.map(([size, length]) => `<tr><th scope="row">${size}</th><td>${length}</td></tr>`).join("")}</tbody></table></details>`;
+  if (!product.sizes.some(size => size[3] || size[4])) return "";
+  const hasChest = product.sizes.some(size => size[2]);
+  return `<details><summary>Таблица размеров</summary><p class="note">Обхваты тела в&nbsp;сантиметрах</p><div class="table-scroll"><table class="measurements" aria-label="Обхваты тела в сантиметрах"><thead>
+    <tr><th scope="col">Размер</th>${hasChest ? '<th scope="col">Грудь</th>' : ""}
+    <th scope="col">Талия</th><th scope="col">Бёдра</th></tr></thead><tbody>
+    ${product.sizes.map(([size, russian, chest, waist, hips]) => `<tr>
+      <th scope="row">${size} · ${russian}</th>${hasChest ? `<td>${chest}</td>` : ""}<td>${waist}</td><td>${hips}</td>
+    </tr>`).join("")}
+  </tbody></table></div></details>`;
+}
+
+function renderProduct(product) {
+  const variant = product.variants[0];
+  const group = reviewsByProduct.get(product.id);
+  const sizes = product.sizes.length ? `<div><span class="field-label">Размер</span><div class="choices" role="group" aria-label="Размер">
+    ${product.sizes.map(([size]) => `<button class="choice" type="button" data-action="size" data-size="${size}" aria-pressed="false">${size}</button>`).join("")}
+    </div><p class="error" id="size-error" role="status"></p>${measurements(product) || '<p class="note">Мерки можно уточнить в&nbsp;карточке продавца.</p>'}</div>` : "";
+  const buy = hasPrice(variant)
+    ? '<button class="button primary modal-action" type="button" data-action="add">В корзину <span aria-hidden="true">+</span></button>'
+    : '<p class="note">Цена в&nbsp;рублях для этой модели не подтверждена. Подробности есть в&nbsp;карточке продавца.</p>';
+  dialogs.product.innerHTML = dialogTitle("product", product.name) +
+    `<div class="product-detail">
+      <div class="product-picture detail-picture" style="background:${variant.ground}">
+        <img src="assets/${variant.image}.jpg" alt="Демонстрационное изображение товара">
+      </div>
+      <div class="detail-main">
+        <p class="note">${audienceName[product.audience]} · ${nbsp(product.category)}</p>
+        <p class="price" id="detail-price">${productPrice(variant)}</p>
+        <p>${nbsp(product.description)}</p>
+        <div><span class="field-label">Цвет</span><div class="choices" role="group" aria-label="Цвет">
+          ${product.variants.map((item, index) => `<button class="choice" type="button" data-action="color" data-sku="${item.sku}" aria-pressed="${index === 0}">
+            <span class="swatch" aria-hidden="true" style="--swatch:${item.swatch}"></span>${nbsp(item.color)}
+          </button>`).join("")}
+        </div></div>
+        ${sizes}
+        ${buy}
+        ${hasPrice(variant) ? '<p class="note">Тестовый выбор. Цена и&nbsp;наличие указаны у продавца.</p>' : ''}
+        ${product.composition ? `<details><summary>Состав${product.care ? " и уход" : ""}</summary><p>${nbsp(product.composition)} ${nbsp(product.care || "")}</p></details>` : ""}
+        <a id="product-source" class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">Карточка товара · ${sellerName(variant)} ↗</a>
+      </div>
+    </div>
+    ${group ? `<details class="product-reviews"><summary>Отзывы покупателей</summary>
+      <div class="product-review-grid">${group.entries.map(review => reviewCard(group, review)).join("")}</div></details>` : ""}`;
+}
+
+function selectColor(sku) {
+  const variant = selected.product.variants.find(item => item.sku === Number(sku));
+  selected.variant = variant;
+  byId("detail-price").textContent = productPrice(variant);
+  byId("product-source").href = variantUrl(variant);
+  byId("product-source").textContent = "Карточка товара · " + sellerName(variant) + " ↗";
+  dialogs.product.querySelector(".detail-picture").style.background = variant.ground;
+  dialogs.product.querySelector(".detail-picture img").src = "assets/" + variant.image + ".jpg";
+  dialogs.product.querySelectorAll('[data-action="color"]').forEach(button => button.setAttribute("aria-pressed", button.dataset.sku === sku));
+}
+
+function describeBasket() {
+  return basket.map((line, index) => {
+    const product = models.get(line.id);
+    const variant = product.variants.find(item => item.sku === line.sku);
+    return { ...line, index, name: product.name, variant, sum: variant.price * line.quantity };
+  });
+}
+
+function basketTotal(lines) {
+  return money(lines.reduce((sum, line) => sum + line.sum, 0));
+}
+
+function renderCart() {
+  const lines = describeBasket();
+  dialogs.cart.innerHTML = dialogTitle("cart", "Корзина") + (lines.length
+    ? `<ul class="basket-lines">${lines.map(({ index, size, quantity, name, variant, sum }) => `
+      <li class="basket-line">
+        <img src="assets/${variant.image}.jpg" alt="" style="background:${variant.ground}">
+        <div><strong>${name}</strong><p>${nbsp(variant.color)}${size ? " · " + size : ""}</p>
+          <div class="quantity">
+            <button type="button" data-action="decrease" data-index="${index}" aria-label="${quantity === 1 ? "Удалить" : "Уменьшить количество"}: ${name}">−</button>
+            <output aria-label="Количество">${quantity}</output>
+            <button type="button" data-action="increase" data-index="${index}" aria-label="Увеличить количество: ${name}" ${quantity >= 99 ? "disabled" : ""}>+</button>
+          </div>
+        </div><span class="price">${money(sum)}</span>
+      </li>`).join("")}</ul>
+      <p class="total"><span>Итого</span><span>${basketTotal(lines)}</span></p>
+      <button class="button primary modal-action" type="button" data-action="checkout">Оформить заказ <span aria-hidden="true">↗</span></button>`
+    : `<div class="empty"><p>Добавьте вещь из каталога, чтобы выбрать её для заказа.</p>
+      <a class="button" data-action="close" href="#catalog">Перейти в каталог</a></div>`);
+}
+
+function renderCheckout() {
+  const lines = describeBasket();
+  dialogs.checkout.innerHTML = dialogTitle("checkout", "Оформление заказа") +
+    `<div class="demo-summary" aria-label="Выбранные товары">${lines.map(({ name, size, quantity, variant, sum }) => `
+      <p><span>${name} · ${nbsp(variant.color)}${size ? " · " + size : ""} × ${quantity}</span><strong class="price">${money(sum)}</strong></p>
+    `).join("")}</div>
+    <p class="total"><span>Товары</span><span>${basketTotal(lines)}</span></p>
+    <details class="checkout-terms" open><summary>Доставка, оплата и&nbsp;возврат</summary>
+      <p class="note">Условия самостоятельного магазина уточняются. Для&nbsp;реальной покупки проверьте условия у&nbsp;продавца.</p>
+    </details>
+    <p class="note">В&nbsp;демозаказе можно указать вымышленные контакты. Оплаты и&nbsp;отправки данных не&nbsp;будет.</p>
+    <form class="checkout-form">
+      <label class="form-field">Имя <input name="name" autocomplete="off" required maxlength="80"></label>
+      <label class="form-field">Электронная почта <input name="email" type="email" autocomplete="off" placeholder="name@example.com" required maxlength="120"></label>
+      <label class="form-field">Город <input name="city" autocomplete="off" required maxlength="80"></label>
+      <button class="button primary modal-action" type="submit">Подтвердить демозаказ <span aria-hidden="true">↗</span></button>
+      <button class="button modal-action" type="button" data-action="cart">Вернуться в корзину</button>
+    </form>`;
+}
+
+function notify(message) {
+  const toast = byId("toast");
+  toast.textContent = message;
+  toast.classList.add("shown");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("shown"), 2600);
+}
+
+function favoriteControl(id) {
+  const saved = favorites.has(id);
+  return `<button class="save-item" type="button" data-action="favorite" data-id="${id}" aria-label="${saved ? "Убрать из избранного" : "В избранное"}: ${models.get(id).name}" aria-pressed="${saved}">${saved ? "♥" : "♡"}</button>`;
+}
+
+function addItem() {
+  if (selected.product.sizes.length && !selected.size) {
+    byId("size-error").textContent = "Выберите размер перед добавлением.";
+    dialogs.product.querySelector('[data-action="size"]').focus();
+    return;
+  }
+  if (!hasPrice(selected.variant)) return;
+  addBasketLine(selected.product, selected.variant, selected.size || "");
+  persistBasket();
+  dialogs.product.close();
+  notify("Товар в корзине");
+}
+
+function addBasketLine(product, variant, size) {
+  const line = basket.find(item => item.id === product.id && item.sku === variant.sku && item.size === size);
+  if (line) {
+    line.quantity = Math.min(99, line.quantity + 1);
+  } else {
+    basket.push({ id: product.id, sku: variant.sku, size: size || "", quantity: 1 });
+  }
+}
+
+function changeQuantity(index, difference) {
+  const line = basket[index];
+  line.quantity = Math.min(99, line.quantity + difference);
+  if (line.quantity < 1) basket.splice(index, 1);
+  persistBasket();
+  renderCart();
+  const next = dialogs.cart.querySelector(`[data-index="${index}"][data-action="${difference > 0 ? "increase" : "decrease"}"]:not(:disabled)`)
+    || dialogs.cart.querySelector('[data-action="checkout"]') || dialogs.cart.querySelector(".close");
+  next.focus({ preventScroll: true });
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-action],[data-audience]");
+  if (!button) return;
+  const { action, audience, id, sku, size, index } = button.dataset;
+  if (audience) {
+    favoritesOnly = false;
+    filter.audience = audience;
+    if (button.matches("a")) resetFilters();
+    else updateFilterOptions();
+
+    renderCatalog();
+  }
+  switch (action) {
+    case "department":
+    case "map-category":
+      filter.department = button.dataset.department;
+      filter.category = button.dataset.category || "";
+      filter.size = "";
+      if (action === "map-category") {
+        filter.query = "";
+        byId("query").value = "";
+        byId("catalog-map").open = false;
+      }
+      updateFilterOptions();
+      renderCatalog();
+      if (action === "map-category") byId("category").focus();
+      break;
+    case "favorite":
+      if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
+      try { localStorage.setItem("keanu-favorites", JSON.stringify([...favorites])); } catch {}
+      document.querySelectorAll(`[data-action="favorite"][data-id="${id}"]`).forEach(control => {
+        const saved = favorites.has(id);
+        control.textContent = saved ? "♥" : "♡";
+        control.setAttribute("aria-pressed", String(saved));
+        control.setAttribute("aria-label", (saved ? "Убрать из избранного: " : "В избранное: ") + models.get(id).name);
+      });
+      if (favoritesOnly) renderCatalog();
+      break;
+    case "product": {
+      const product = models.get(id);
+      selected = { product, variant: product.variants[0], size: null };
+      renderProduct(product);
+      show("product");
+      break;
+    }
+    case "color": selectColor(sku); break;
+    case "size":
+      selected.size = size;
+      dialogs.product.querySelectorAll('[data-action="size"]').forEach(item => item.setAttribute("aria-pressed", item.dataset.size === size));
+      byId("size-error").textContent = "";
+      break;
+    case "add": addItem(); break;
+    case "cart": renderCart(); show("cart"); break;
+    case "checkout": renderCheckout(); show("checkout"); break;
+    case "increase": changeQuantity(Number(index), 1); break;
+    case "decrease": changeQuantity(Number(index), -1); break;
+    case "close": button.closest("dialog").close(); break;
+    case "reset":
+      favoritesOnly = false;
+      filter.audience = "all";
+      resetFilters();
+  
+      renderCatalog();
+      byId("query").focus();
+      break;
+    case "review-prev":
+    case "review-next": {
+      const track = document.querySelector(".review-track");
+      track.scrollBy({ left: (track.firstElementChild.offsetWidth + 12) * (action === "review-prev" ? -1 : 1) });
+      break;
+    }
+  }
+});
+
+Object.values(dialogs).forEach(dialog => dialog.addEventListener("close", () => {
+  if (shouldReturnFocus && !Object.values(dialogs).some(item => item.open)) {
+    focusOrigin?.focus({ preventScroll: true });
+  }
+}));
+dialogs.checkout.addEventListener("submit", event => {
+  event.preventDefault();
+  const fields = [...event.target.querySelectorAll("input")];
+  const empty = fields.find(field => !field.value.trim());
+  if (empty) {
+    empty.setCustomValidity("Заполните это поле.");
+    empty.reportValidity();
+    empty.addEventListener("input", () => empty.setCustomValidity(""), { once: true });
+    return;
+  }
+  basket = [];
+  persistBasket();
+  dialogs.checkout.innerHTML = dialogTitle("checkout", "Демозаказ оформлен") +
+    `<div class="success-view"><p>Вы прошли оформление до конца. Оплата и доставка в демонстрации отключены.</p>
+      <a class="button primary" href="#catalog" data-action="close">Вернуться в каталог <span aria-hidden="true">↗</span></a>
+    </div>`;
+  dialogs.checkout.querySelector(".close").focus();
+});
+for (const [id, key] of Object.entries({ query: "query", category: "category", "size-filter": "size", sort: "sort" })) {
+  byId(id).addEventListener(id === "query" ? "input" : "change", event => {
+    filter[key] = event.target.value;
+    if (key === "category") updateFilterOptions();
+    renderCatalog();
+  });
+}
+byId("search-link").addEventListener("click", event => {
+  event.preventDefault();
+  byId("catalog").scrollIntoView();
+  byId("query").focus({ preventScroll: true });
+});
+renderCatalogMap();
+updateFilterOptions();
+basket = loadBasket();
+persistBasket();
+renderCatalog();
+ratingSection();
+
+byId("favorites-filter").addEventListener("click", () => {
+  favoritesOnly = !favoritesOnly;
+  filter.audience = "all";
+  resetFilters();
+  renderCatalog();
+});
