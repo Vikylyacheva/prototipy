@@ -13,7 +13,7 @@ const pieces = () => currentLook().items.map(([id, variantIndex, x, y]) => {
   return { product, variant: product.variants[variantIndex], x, y };
 });
 const photo = variant => variant.photo || `assets/${variant.image}.jpg`;
-const portrait = index => `assets/looks/${outfits[index].image}.webp`;
+const portrait = index => `assets/looks/${outfits[index].image}.webp?v=2`;
 const total = items => money(items.reduce((sum, {variant}) => sum + variant.price, 0));
 
 function renderRunway(direction = 0) {
