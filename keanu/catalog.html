@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru" data-type="product" data-motion="quiet">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="page-type" content="product">
+  <meta name="site-kind" content="other">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Keanu — женская и мужская одежда, обувь и аксессуары. Выбирайте вещи по образам или в каталоге.">
+  <meta property="og:title" content="keanu — одежда на каждый день">
+  <meta property="og:description" content="Женская и мужская одежда keanu">
+  <title>Каталог товаров — Keanu</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css?v=6">
+  <script defer src="catalog.js?v=7"></script>
+  <script defer src="assortment.js?v=1"></script>
+  <link rel="stylesheet" href="runway.css?v=8">
+  <script defer src="shop.js?v=9"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">К&nbsp;содержанию</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="index.html#top" aria-label="keanu, на главную">keanu<span>.</span></a>
+      <nav class="main-nav" aria-label="Разделы магазина">
+        <a href="catalog.html?audience=women">Женщинам</a>
+        <a href="catalog.html?audience=men">Мужчинам</a>
+        <a href="index.html#catalog">Каталог</a>
+        <a href="index.html#runway">Образы</a>
+        <a href="index.html#about">О&nbsp;бренде</a>
+        <a href="index.html#help">Покупателям</a>
+      </nav>
+      <div class="header-actions">
+        <a class="icon-button" href="catalog.html#query" id="search-link" aria-label="Поиск по каталогу"><span class="icon search-icon" aria-hidden="true"></span></a>
+        <button class="bag-button" type="button" data-action="cart" aria-label="Корзина, 0 товаров">
+          <span class="icon bag-icon" aria-hidden="true"></span><span class="bag-label">Корзина</span><span id="bag-count" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="catalog wrap" id="catalog" aria-labelledby="catalog-heading">
+      <a class="back-covers" href="index.html#catalog">← Все разделы</a>
+      <div class="section-top"><h1 id="catalog-heading">Каталог товаров</h1><button class="choice" type="button" id="favorites-filter" aria-pressed="false">Избранное</button></div>
+      <div class="catalog-bar">
+        <div class="tabs" role="group" aria-label="Раздел каталога">
+          <button type="button" data-audience="all" aria-pressed="true">Все</button>
+          <button type="button" data-audience="women" aria-pressed="false">Женщинам</button>
+          <button type="button" data-audience="men" aria-pressed="false">Мужчинам</button>
+        </div>
+        <label class="search-control"><span class="icon search-icon" aria-hidden="true"></span><input id="query" type="search" placeholder="Поиск по каталогу" aria-label="Поиск по каталогу"></label>
+      </div>
+      <nav class="department-list" id="departments" aria-label="Разделы каталога"></nav>
+      <div class="filters">
+        <label><span>Категория</span><select id="category"><option value="">Все&nbsp;категории</option></select></label>
+        <label><span>Размер</span><select id="size-filter"><option value="">Все&nbsp;размеры</option></select></label>
+        <label class="sort"><span>Сортировка</span><select id="sort"><option value="">По&nbsp;подборке</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select></label>
+      </div>
+      <p class="results" id="results" role="status"></p>
+      <div class="product-grid" id="products"></div>
+      <button class="button" type="button" id="more-products" hidden>Показать ещё</button>
+      <noscript><p>Для&nbsp;фильтров и&nbsp;корзины включите JavaScript. <a href="https://www.wildberries.ru/brands/keanu">Каталог на&nbsp;Wildberries ↗</a></p></noscript>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-main">
+      <div class="footer-contact">
+        <h2 class="footer-heading">Свяжитесь с&nbsp;нами</h2>
+        <div>
+          <a class="footer-phone" href="tel:+73832408005">+7&nbsp;(383)&nbsp;240‑80‑05</a>
+          <p class="footer-note">Офис Rich Family</p>
+        </div>
+        <div>
+          <p>Ежедневно с&nbsp;10:00 до&nbsp;21:00 МСК</p>
+        </div>
+        <nav class="footer-socials" aria-label="Wildberries и VKontakte">
+          <a href="https://www.wildberries.ru/brands/keanu" target="_blank" rel="noopener">Wildberries</a>
+          <a href="https://vk.com/rich_family_official" aria-label="VKontakte — Rich Family" target="_blank" rel="noopener">VKontakte</a>
+        </nav>
+      </div>
+      <div><strong>Каталог</strong><a href="catalog.html?audience=women">Женщинам</a><a href="catalog.html?audience=men">Мужчинам</a></div>
+      <div><strong>Покупателям</strong><a href="index.html#help">Оплата, доставка и&nbsp;возврат</a></div>
+    </div>
+    <ul class="wrap footer-documents" aria-label="Документы">
+      <li>Оферта</li>
+      <li>Пользовательское соглашение</li>
+      <li>Политика конфиденциальности</li>
+      <li>Политика cookies</li>
+    </ul>
+    <div class="wrap footer-bottom"><span>Дизайн · Виктория Чева</span><span>Keanu</span></div>
+  </footer>
+  <dialog id="product-dialog" class="modal product-modal" aria-labelledby="product-heading"></dialog>
+  <dialog id="cart-dialog" class="modal cart-modal" aria-labelledby="cart-heading"></dialog>
+  <dialog id="checkout-dialog" class="modal checkout-modal" aria-labelledby="checkout-heading"></dialog>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>

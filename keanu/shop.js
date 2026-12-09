@@ -75,14 +75,28 @@ function visibleProducts() {
   return matches;
 }
 
-function renderCatalogMap() {
-  byId("departments").innerHTML = [ { id: "", name: "Все разделы" }, ...catalogDepartments ].map(department =>
-    `<button type="button" class="department-button" data-action="department" data-department="${department.id}" aria-pressed="false">${nbsp(department.name)}</button>`
+function setupDepartment() {
+  const params = new URLSearchParams(location.search);
+  const department = catalogDepartments.find(group => group.id === params.get("section"));
+  const audience = params.get("audience");
+  if (audience === "women" || audience === "men") {
+    filter.audience = audience;
+  }
+  const nav = byId("departments");
+  if (!department) {
+    nav.innerHTML = catalogDepartments.map(group =>
+      `<a class="department-button" href="catalog.html?section=${group.id}&amp;audience=${filter.audience}">${nbsp(group.name)}</a>`
+    ).join("");
+    return;
+  }
+  filter.department = department.id;
+  byId("catalog-heading").textContent = nbsp(department.name);
+  document.title = department.name + " — Keanu";
+  nav.setAttribute("aria-label", "Подкатегории");
+  nav.innerHTML = ["", ...department.categories].map(name =>
+    `<button type="button" class="department-button" data-action="subcategory" data-category="${name}">${nbsp(name || "Все")}</button>`
   ).join("");
-  byId("catalog-map-list").innerHTML = catalogDepartments.map(department => `<section class="map-department">
-    <h3><button type="button" data-action="map-category" data-department="${department.id}">${nbsp(department.name)} <span aria-hidden="true">↗</span></button></h3>
-    <ul>${department.categories.map(name => `<li><button type="button" data-action="map-category" data-department="${department.id}" data-category="${name}">${nbsp(name)}</button></li>`).join("")}</ul>
-  </section>`).join("");
+  byId("category").closest("label").hidden = true;
 }
 
 function updateFilterOptions() {
@@ -111,7 +125,7 @@ function updateFilterOptions() {
 
 let catalogLimit = 36;
 let previousFilter = "";
-byId("more-products").addEventListener("click", () => {
+byId("more-products")?.addEventListener("click", () => {
   catalogLimit += 36;
   renderCatalog();
 });
@@ -149,12 +163,17 @@ function renderCatalog() {
       </button>
     </article>`;
   }).join("") || empty;
+  document.querySelectorAll("a.department-button").forEach(link => {
+    const target = new URL(link.href);
+    target.searchParams.set("audience", filter.audience);
+    link.href = target.href;
+  });
   document.querySelectorAll(".tabs button").forEach(button => button.setAttribute("aria-pressed", button.dataset.audience === filter.audience));
-  document.querySelectorAll(".department-button").forEach(button => button.setAttribute("aria-pressed", button.dataset.department === filter.department));
+  document.querySelectorAll("[data-action=subcategory]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.category === filter.category)));
 }
 
 function resetFilters() {
-  Object.assign(filter, { query: "", department: "", category: "", size: "", sort: "" });
+  Object.assign(filter, { query: "", category: "", size: "", sort: "" });
   ["query", "sort"].forEach(id => byId(id).value = "");
   updateFilterOptions();
 }
@@ -412,25 +431,16 @@ document.addEventListener("click", event => {
   if (audience) {
     favoritesOnly = false;
     filter.audience = audience;
-    if (button.matches("a")) resetFilters();
-    else updateFilterOptions();
+    updateFilterOptions();
 
     renderCatalog();
   }
   switch (action) {
-    case "department":
-    case "map-category":
-      filter.department = button.dataset.department;
-      filter.category = button.dataset.category || "";
+    case "subcategory":
+      filter.category = button.dataset.category;
       filter.size = "";
-      if (action === "map-category") {
-        filter.query = "";
-        byId("query").value = "";
-        byId("catalog-map").open = false;
-      }
       updateFilterOptions();
       renderCatalog();
-      if (action === "map-category") byId("category").focus();
       break;
     case "favorite":
       if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
@@ -486,28 +496,38 @@ dialogs.checkout.addEventListener("submit", event => {
     </div>`;
   dialogs.checkout.querySelector(".close").focus();
 });
-for (const [id, key] of Object.entries({ query: "query", category: "category", "size-filter": "size", sort: "sort" })) {
-  byId(id).addEventListener(id === "query" ? "input" : "change", event => {
-    filter[key] = event.target.value;
-    if (key === "category") updateFilterOptions();
-    renderCatalog();
-  });
-}
-byId("search-link").addEventListener("click", event => {
-  event.preventDefault();
-  byId("catalog").scrollIntoView();
-  byId("query").focus({ preventScroll: true });
-});
-renderCatalogMap();
-updateFilterOptions();
 basket = loadBasket();
 persistBasket();
-renderCatalog();
-ratingSection();
-
-byId("favorites-filter").addEventListener("click", () => {
-  favoritesOnly = !favoritesOnly;
-  filter.audience = "all";
-  resetFilters();
-  renderCatalog();
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+  basket = loadBasket();
+  persistBasket();
+  try { favorites = new Set(JSON.parse(localStorage.getItem("keanu-favorites") || "[]")); }
+  catch { favorites = new Set(); }
+  if (byId("products")) renderCatalog();
 });
+if (byId("rating-list")) ratingSection();
+if (byId("products")) {
+  setupDepartment();
+  updateFilterOptions();
+  renderCatalog();
+  if (location.hash === "#query") byId("query").focus();
+  byId("search-link").addEventListener("click", event => {
+    event.preventDefault();
+    byId("query").focus();
+    byId("query").scrollIntoView({block:"center"});
+  });
+  byId("favorites-filter").addEventListener("click", () => {
+    favoritesOnly = !favoritesOnly;
+    filter.audience = "all";
+    resetFilters();
+    renderCatalog();
+  });
+  for (const [id, key] of Object.entries({ query: "query", category: "category", "size-filter": "size", sort: "sort" })) {
+    byId(id).addEventListener(id === "query" ? "input" : "change", event => {
+      filter[key] = event.target.value;
+      if (key === "category") updateFilterOptions();
+      renderCatalog();
+    });
+  }
+}
