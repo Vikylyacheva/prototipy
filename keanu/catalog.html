@@ -13,10 +13,10 @@
   <title>Каталог товаров — Keanu</title>
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css?v=6">
-  <script defer src="catalog.js?v=7"></script>
+  <script defer src="catalog.js?v=8"></script>
   <script defer src="assortment.js?v=1"></script>
-  <link rel="stylesheet" href="runway.css?v=9">
-  <script defer src="shop.js?v=9"></script>
+  <link rel="stylesheet" href="runway.css?v=15">
+  <script defer src="shop.js?v=13"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">К&nbsp;содержанию</a>
@@ -43,6 +43,7 @@
     <section class="catalog wrap" id="catalog" aria-labelledby="catalog-heading">
       <a class="back-covers" href="index.html#catalog">← Все разделы</a>
       <div class="section-top"><h1 id="catalog-heading">Каталог товаров</h1><button class="choice" type="button" id="favorites-filter" aria-pressed="false">Избранное</button></div>
+      <p class="results" id="sale-scope" hidden>Скидки от&nbsp;50 до&nbsp;70% · <a class="text-link" id="sale-clear" href="catalog.html">Весь каталог</a></p>
       <div class="catalog-bar">
         <div class="tabs" role="group" aria-label="Раздел каталога">
           <button type="button" data-audience="all" aria-pressed="true">Все</button>
@@ -59,6 +60,7 @@
       </div>
       <p class="results" id="results" role="status"></p>
       <div class="product-grid" id="products"></div>
+      <p class="sale-note" id="sale-catalog-note" hidden>Цены и скидки у&nbsp;продавца могут меняться</p>
       <button class="button" type="button" id="more-products" hidden>Показать ещё</button>
       <noscript><p>Для&nbsp;фильтров и&nbsp;корзины включите JavaScript. <a href="https://www.wildberries.ru/brands/keanu">Каталог на&nbsp;Wildberries ↗</a></p></noscript>
     </section>

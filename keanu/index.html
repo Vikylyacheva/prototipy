@@ -13,10 +13,10 @@
   <title>keanu — одежда на каждый день</title>
   <link rel="icon" href="assets/icon.png">
   <link rel="stylesheet" href="style.css?v=6">
-  <script defer src="catalog.js?v=7"></script>
+  <script defer src="catalog.js?v=8"></script>
   <script defer src="assortment.js?v=1"></script>
-  <link rel="stylesheet" href="runway.css?v=9">
-  <script defer src="shop.js?v=9"></script>
+  <link rel="stylesheet" href="runway.css?v=15">
+  <script defer src="shop.js?v=13"></script>
   <script defer src="runway.js?v=4"></script>
 </head>
 <body id="top">
@@ -117,6 +117,15 @@
         </a>
       </div>
     </section>
+    <section class="sale-section wrap" id="sale" aria-labelledby="sale-heading" hidden>
+      <header class="sale-head">
+        <div><h2 id="sale-heading">SALE</h2><p class="sale-sub">Скидки от&nbsp;50 до&nbsp;70%</p></div>
+        <a class="button primary" href="catalog.html?sale=1">Вся распродажа <span aria-hidden="true">↗</span></a>
+      </header>
+      <div class="sale-grid" id="sale-products"></div>
+      <p class="sale-note">Цены и скидки у&nbsp;продавца могут меняться</p>
+    </section>
+
     <section class="trust" id="ratings" aria-labelledby="ratings-heading" data-moment="word-highlight">
       <div class="wrap trust-inner">
         <div class="voices-heading">

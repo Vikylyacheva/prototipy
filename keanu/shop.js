@@ -8,7 +8,7 @@ const word = (n, variants) => new Intl.PluralRules("ru").select(n) === "one" ? v
 const audienceName = { women: "Женщинам", men: "Мужчинам", all: "Keanu" };
 const models = new Map(products.map(product => [product.id, product]));
 const dialogs = { product: byId("product-dialog"), cart: byId("cart-dialog"), checkout: byId("checkout-dialog") };
-const filter = { audience: "all", department: "", query: "", category: "", size: "", sort: "" };
+const filter = { audience: "all", department: "", query: "", category: "", size: "", sort: "", sale: false, saleSku: 0 };
 let favoritesOnly = false;
 let favorites;
 try { favorites = new Set(JSON.parse(localStorage.getItem("keanu-favorites") || "[]")); }
@@ -49,12 +49,54 @@ const hasPrice = variant => Number.isFinite(variant.price);
 const productPrice = variant => hasPrice(variant) ? money(variant.price) : "Цена на странице товара";
 const reviewsByProduct = new Map(reviewGroups.map(group => [group.productId, group]));
 
+const saleItems = new Map();
+for (const product of products) {
+  for (const variant of product.variants) {
+    const oldPrice = salePreviousPrices.get(variant.sku);
+    if (!oldPrice || !hasPrice(variant)) continue;
+    const discount = (oldPrice - variant.price) * 100 / oldPrice;
+    if (discount >= 50 && discount <= 70) {
+      saleItems.set(variant.sku, { product, variant, oldPrice, discount: Math.floor(discount) });
+    }
+  }
+}
+
+const saleBadge = offer => `<span class="sale-off">−${offer.discount}%</span>`;
+function salePrice(offer) {
+  return `<span class="sale-prices"><strong>${productPrice(offer.variant)}</strong><del aria-label="Прежняя цена ${money(offer.oldPrice)}">${money(offer.oldPrice)}</del></span>`;
+}
+
+function renderHomeSale() {
+  const grid = byId("sale-products");
+  const featured = [...salePreviousPrices.keys()].map(sku => saleItems.get(sku)).filter(Boolean).slice(0, 4);
+  if (!featured.length) return;
+  grid.innerHTML = featured.map(offer => {
+    const { product, variant } = offer;
+    return `<a class="sale-item" href="catalog.html?sale=1&amp;sku=${variant.sku}#product">
+      <span class="sale-photo"><img loading="lazy" decoding="async" src="${variant.photo || `assets/${variant.image}.jpg`}" alt="">
+        ${saleBadge(offer)}<span class="sale-arrow" aria-hidden="true">↗</span>
+      </span>
+      <span class="sale-title">${nbsp(product.name)}</span>${salePrice(offer)}
+    </a>`;
+  }).join("");
+  byId("sale").hidden = false;
+}
+
 function matchesAudience(product) {
   return filter.audience === "all" || product.audience === "all" || product.audience === filter.audience;
 }
 
 function matchesDepartment(product) {
-  return !filter.department || catalogLeaf.get(product.category).id === filter.department;
+  return (!filter.department || catalogLeaf.get(product.category).id === filter.department) &&
+    (!filter.sale || product.variants.some(variant => saleItems.has(variant.sku)));
+}
+
+function listedVariant(product) {
+  if (filter.sale) {
+    return product.variants.find(variant => variant.sku === filter.saleSku) ||
+      product.variants.find(variant => saleItems.has(variant.sku));
+  }
+  return product.variants[0];
 }
 
 function visibleProducts() {
@@ -63,12 +105,12 @@ function visibleProducts() {
     (!favoritesOnly || favorites.has(product.id)) && matchesAudience(product) && matchesDepartment(product) &&
     (!filter.category || product.category === filter.category) &&
     (!filter.size || product.sizes.some(size => size[0] === filter.size)) &&
-    query.split(/\s+/).every(term => [product.name, product.category, ...product.variants.flatMap(item => [item.sku, item.color])]
+    query.split(/\s+/).every(term => [product.name, product.category, ...product.variants.filter(item => !filter.sale || saleItems.has(item.sku)).flatMap(item => [item.sku, item.color])]
       .join(" ").toLocaleLowerCase("ru").replaceAll("ё", "е").includes(term))
   );
   if (filter.sort) matches.sort((a, b) => {
-    const first = a.variants[0].price;
-    const second = b.variants[0].price;
+    const first = listedVariant(a).price;
+    const second = listedVariant(b).price;
     if (first === null || second === null) return Number(first === null) - Number(second === null);
     return (first - second) * (filter.sort === "low" ? 1 : -1);
   });
@@ -83,6 +125,17 @@ function setupDepartment() {
     filter.audience = audience;
   }
   const nav = byId("departments");
+  if (params.get("sale") === "1") {
+    filter.sale = true;
+    const sku = Number(params.get("sku"));
+    if (saleItems.has(sku)) filter.saleSku = sku;
+    byId("catalog-heading").textContent = "SALE";
+    document.title = "Распродажа KEANU";
+    byId("sale-scope").hidden = false;
+    byId("sale-catalog-note").hidden = false;
+    nav.hidden = true;
+    return;
+  }
   if (!department) {
     nav.innerHTML = catalogDepartments.map(group =>
       `<a class="department-button" href="catalog.html?section=${group.id}&amp;audience=${filter.audience}">${nbsp(group.name)}</a>`
@@ -105,11 +158,15 @@ function updateFilterOptions() {
   const groups = filter.department
     ? catalogDepartments.filter(department => department.id === filter.department)
     : catalogDepartments;
+  const scopedCategories = filter.sale ? new Set(products.filter(matchesDepartment).map(product => product.category)) : null;
   for (const department of groups) {
     const group = document.createElement("optgroup");
     group.label = department.name;
-    department.categories.forEach(name => group.append(new Option(name, name)));
-    category.append(group);
+    const categories = scopedCategories
+      ? department.categories.filter(name => scopedCategories.has(name))
+      : department.categories;
+    categories.forEach(name => group.append(new Option(name, name)));
+    if (categories.length) category.append(group);
   }
   category.value = filter.category;
   const options = products.filter(product => matchesAudience(product) && matchesDepartment(product) &&
@@ -138,7 +195,7 @@ function renderCatalog() {
   byId("favorites-filter").setAttribute("aria-pressed", String(favoritesOnly));
   const matches = visibleProducts();
   const department = catalogDepartments.find(item => item.id === filter.department);
-  const scope = filter.category || department?.name || "Все разделы";
+  const scope = filter.category || department?.name || (filter.sale ? "Распродажа" : "Все разделы");
   const results = matches.length + " " + word(matches.length, ["модель", "модели", "моделей"]);
   byId("results").textContent = results + " · " + scope;
   const selectedDepartment = filter.category ? catalogLeaf.get(filter.category) : department;
@@ -149,17 +206,22 @@ function renderCatalog() {
     : `<div class="empty"><p>По вашему запросу ничего не нашлось.</p>
          <button class="button" type="button" data-action="reset">Сбросить фильтры</button></div>`;
   byId("more-products").hidden = matches.length <= catalogLimit;
-  byId("products").innerHTML = matches.slice(0, catalogLimit).map(({ id, name, category, variants }) => {
-    const variant = variants[0];
+  byId("products").innerHTML = matches.slice(0, catalogLimit).map(product => {
+    const { id, name, category, variants } = product;
+    const variant = listedVariant(product);
+    const offer = filter.sale ? saleItems.get(variant.sku) : null;
+    const variantLabel = offer && variant.color ? ` · ${nbsp(variant.color)}` :
+      variant.color ? ` · ${variants.length} ${word(variants.length, ["цвет", "цвета", "цветов"])}` : ` · № ${variant.sku}`;
     return `<article class="product-card">
       ${favoriteControl(id)}
-      <button type="button" class="product-open" data-action="product" data-id="${id}">
+      <button type="button" class="product-open" data-action="product" data-id="${id}" data-sku="${variant.sku}">
         <span class="product-picture" style="background:${variant.ground}">
           <img loading="lazy" src="${variant.photo || `assets/${variant.image}.jpg`}" alt="">
+          ${offer ? saleBadge(offer) : ""}
           <span class="card-arrow" aria-hidden="true">↗</span>
         </span>
-        <span class="product-meta"><span class="product-name">${nbsp(name)}</span><span class="price">${productPrice(variant)}</span></span>
-        <span class="card-sub">${nbsp(category)}${variant.color ? ` · ${variants.length} ${word(variants.length, ["цвет", "цвета", "цветов"])}` : ` · № ${variant.sku}`}</span>
+        <span class="product-meta"><span class="product-name">${nbsp(name)}</span>${offer ? salePrice(offer) : `<span class="price">${productPrice(variant)}</span>`}</span>
+        <span class="card-sub">${nbsp(category)}${variantLabel}</span>
       </button>
     </article>`;
   }).join("") || empty;
@@ -168,6 +230,7 @@ function renderCatalog() {
     target.searchParams.set("audience", filter.audience);
     link.href = target.href;
   });
+  if (filter.sale) byId("sale-clear").href = "catalog.html?audience=" + filter.audience;
   document.querySelectorAll(".tabs button").forEach(button => button.setAttribute("aria-pressed", button.dataset.audience === filter.audience));
   document.querySelectorAll("[data-action=subcategory]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.category === filter.category)));
 }
@@ -281,9 +344,9 @@ function measurements(product) {
   </tbody></table></div></details>`;
 }
 
-function renderProduct(product) {
-  const variant = product.variants[0];
+function renderProduct(product, variant = product.variants[0]) {
   const group = reviewsByProduct.get(product.id);
+  const offer = filter.sale ? saleItems.get(variant.sku) : null;
   const sizes = product.sizes.length ? `<div><span class="field-label">Размер</span><div class="choices" role="group" aria-label="Размер">
     ${product.sizes.map(([size]) => `<button class="choice" type="button" data-action="size" data-size="${size}" aria-pressed="false">${size}</button>`).join("")}
     </div><p class="error" id="size-error" role="status"></p>${measurements(product) || '<p class="note">Мерки можно уточнить в&nbsp;карточке продавца.</p>'}</div>` : "";
@@ -297,10 +360,10 @@ function renderProduct(product) {
       </div>
       <div class="detail-main">
         <p class="note">${audienceName[product.audience]} · ${nbsp(product.category)}</p>
-        <p class="price" id="detail-price">${productPrice(variant)}</p>
+        <p class="price" id="detail-price">${offer ? salePrice(offer) : productPrice(variant)}</p>
         <p>${nbsp(product.description)}</p>
         <div ${variant.color ? "" : "hidden"}><span class="field-label">Цвет</span><div class="choices" role="group" aria-label="Цвет">
-          ${product.variants.map((item, index) => `<button class="choice" type="button" data-action="color" data-sku="${item.sku}" aria-pressed="${index === 0}">
+          ${product.variants.map(item => `<button class="choice" type="button" data-action="color" data-sku="${item.sku}" aria-pressed="${item.sku === variant.sku}">
             <span class="swatch" aria-hidden="true" style="--swatch:${item.swatch}"></span>${nbsp(item.color)}
           </button>`).join("")}
         </div></div>
@@ -318,7 +381,9 @@ function renderProduct(product) {
 function selectColor(sku) {
   const variant = selected.product.variants.find(item => item.sku === Number(sku));
   selected.variant = variant;
-  byId("detail-price").textContent = productPrice(variant);
+  const offer = filter.sale ? saleItems.get(variant.sku) : null;
+  if (offer) byId("detail-price").innerHTML = salePrice(offer);
+  else byId("detail-price").textContent = productPrice(variant);
   byId("product-source").href = variantUrl(variant);
   byId("product-source").textContent = "Карточка товара · " + sellerName(variant) + " ↗";
   dialogs.product.querySelector(".detail-picture").style.background = variant.ground;
@@ -455,8 +520,8 @@ document.addEventListener("click", event => {
       break;
     case "product": {
       const product = models.get(id);
-      selected = { product, variant: product.variants[0], size: null };
-      renderProduct(product);
+      selected = { product, variant: product.variants.find(variant => String(variant.sku) === sku) || product.variants[0], size: null };
+      renderProduct(product, selected.variant);
       show("product");
       break;
     }
@@ -507,11 +572,18 @@ window.addEventListener("pageshow", event => {
   if (byId("products")) renderCatalog();
 });
 if (byId("rating-list")) ratingSection();
+if (byId("sale-products")) renderHomeSale();
 if (byId("products")) {
   setupDepartment();
   updateFilterOptions();
   renderCatalog();
   if (location.hash === "#query") byId("query").focus();
+  const requestedSku = filter.saleSku;
+  if (location.hash === "#product" && requestedSku) {
+    const card = byId("products").querySelector(`.product-open[data-sku="${requestedSku}"]`);
+    card?.focus({ preventScroll: true });
+    card?.click();
+  }
   byId("search-link").addEventListener("click", event => {
     event.preventDefault();
     byId("query").focus();
