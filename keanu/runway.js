@@ -4,6 +4,11 @@ const lookSection = byId("runway");
 const scene = byId("stage-lane");
 const slots = ["Верхняя одежда", "Верх", "Низ", "Обувь", "Аксессуары", "Головной убор"];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => {
+    scene.toggleAttribute("data-hotspots-visible", entry.intersectionRatio >= 0.35);
+  }, { threshold: 0.35 }).observe(scene);
+}
 const chosenLooks = { women: 0, men: outfits.findIndex(look => look.audience === "men") };
 let collection = "women";
 const currentLook = () => outfits[chosenLooks[collection]];
@@ -68,7 +73,7 @@ function openLookPiece(index, buy) {
   const {product,variant} = pieces()[index];
   if (buy && !product.sizes.length) {
     addBasketLine(product,variant,"");
-    persistBasket();
+    persistBasket({ added: true });
     renderCart();
     show("cart");
     return;
@@ -91,7 +96,7 @@ function openLookBundle() {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     items.forEach(({product,variant}, i) => addBasketLine(product,variant,values.get("size-"+i) || ""));
-    persistBasket();
+    persistBasket({ added: true });
     renderCart();
     show("cart");
   });

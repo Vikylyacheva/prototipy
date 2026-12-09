@@ -12,12 +12,17 @@
   <meta property="og:description" content="Женская и мужская одежда keanu">
   <title>keanu — одежда на каждый день</title>
   <link rel="icon" href="assets/icon.png">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <script defer src="catalog.js?v=9"></script>
   <script defer src="assortment.js?v=1"></script>
-  <link rel="stylesheet" href="runway.css?v=15">
-  <script defer src="shop.js?v=13"></script>
-  <script defer src="runway.js?v=4"></script>
+  <link rel="stylesheet" href="runway.css?v=18">
+  <script defer src="shop.js?v=14"></script>
+  <script defer src="runway.js?v=5"></script>
+  <script defer src="campaign-dissolve.js?v=1"></script>
+  <script defer src="brand-motion.js?v=4"></script>
+  <script defer src="assets/vendor/gsap/gsap.min.js?v=3.15.1"></script>
+  <script defer src="assets/vendor/gsap/ScrollTrigger.min.js?v=3.15.1"></script>
+  <script defer src="sale-parallax.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">К&nbsp;содержанию</a>
@@ -46,7 +51,7 @@
         <a class="campaign-half women" href="catalog.html?audience=women"><span>Всё женское <b aria-hidden="true">↗</b></span></a>
         <a class="campaign-half men" href="catalog.html?audience=men"><span>Всё мужское <b aria-hidden="true">↗</b></span></a>
       </div>
-      <h1 class="campaign-brand">keanu</h1>
+      <h1 class="campaign-brand"><span class="campaign-brand-ink">keanu</span><canvas class="campaign-brand-dust" aria-hidden="true"></canvas></h1>
     </section>
     <section class="runway wrap" id="runway" aria-labelledby="runway-title">
       <h2 id="runway-title">Соберите свой образ</h2>
@@ -74,7 +79,7 @@
         <span>О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;</span><span>О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;О БРЕНДЕ&nbsp;&nbsp;&nbsp;</span>
       </div></div>
       <div class="brand-scene">
-        <img class="brand-photo" src="assets/about-keanu.jpg" alt="" loading="lazy">
+        <img class="brand-photo" src="assets/about-keanu-steps.jpg" alt="" loading="lazy">
         <div class="brand-copy">
           <h2 id="brand-heading">KEANU — одежда<br>для&nbsp;всех</h2>
           <div class="brand-columns">
@@ -138,6 +143,12 @@
         </div>
         <div class="rating-list" id="rating-list"></div>
       </div>
+    </section>
+    <section class="wrap" id="keanu-quiz" aria-label="Подбор образа KEANU">
+      <div id="keanu-quiz-app" data-telegram-bot-href="">
+        <noscript>Чтобы подобрать образ, включи JavaScript.</noscript>
+      </div>
+      <script type="module" src="quiz/keanu-quiz.js?v=4"></script>
     </section>
     <section class="help wrap" id="help" aria-labelledby="help-heading">
       <div><p class="eyebrow"><span></span> Помощь с&nbsp;покупкой</p><h2 id="help-heading">Покупателям</h2></div>

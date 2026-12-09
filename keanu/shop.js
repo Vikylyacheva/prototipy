@@ -7,8 +7,9 @@ const word = (n, variants) => new Intl.PluralRules("ru").select(n) === "one" ? v
   new Intl.PluralRules("ru").select(n) === "few" ? variants[1] : variants[2];
 const audienceName = { women: "Женщинам", men: "Мужчинам", all: "Keanu" };
 const models = new Map(products.map(product => [product.id, product]));
+const catalogSkus = new Set(products.flatMap(product => product.variants.map(variant => String(variant.sku))));
 const dialogs = { product: byId("product-dialog"), cart: byId("cart-dialog"), checkout: byId("checkout-dialog") };
-const filter = { audience: "all", department: "", query: "", category: "", size: "", sort: "", sale: false, saleSku: 0 };
+const filter = { audience: "all", department: "", query: "", category: "", size: "", sort: "", capsuleCategories: [], capsuleSkus: [], sale: false, saleSku: 0 };
 let favoritesOnly = false;
 let favorites;
 try { favorites = new Set(JSON.parse(localStorage.getItem("keanu-favorites") || "[]")); }
@@ -18,6 +19,7 @@ const storageKey = "keanu-prototype-basket-v1";
 let selected = null;
 let basket;
 let toastTimer;
+let basketCueTimer;
 let shouldReturnFocus = true;
 let focusOrigin = null;
 
@@ -35,10 +37,16 @@ function loadBasket() {
   }
 }
 
-function persistBasket() {
+function persistBasket({ added = false } = {}) {
   try { localStorage.setItem(storageKey, JSON.stringify(basket)); } catch {}
   const count = basket.reduce((sum, line) => sum + line.quantity, 0);
-  byId("bag-count").textContent = count;
+  const badge = byId("bag-count");
+  if (added && Number(badge.textContent) !== count) {
+    badge.classList.add("bag-added");
+    clearTimeout(basketCueTimer);
+    basketCueTimer = setTimeout(() => badge.classList.remove("bag-added"), 180);
+  }
+  badge.textContent = count;
   document.querySelector(".bag-button").setAttribute("aria-label", "Корзина, " + count + " " + word(count, ["товар", "товара", "товаров"]));
 }
 
@@ -48,7 +56,6 @@ const sellerName = variant => variant.seller || "Wildberries";
 const hasPrice = variant => Number.isFinite(variant.price);
 const productPrice = variant => hasPrice(variant) ? money(variant.price) : "Цена на странице товара";
 const reviewsByProduct = new Map(reviewGroups.map(group => [group.productId, group]));
-
 const saleItems = new Map();
 for (const product of products) {
   for (const variant of product.variants) {
@@ -66,6 +73,29 @@ function salePrice(offer) {
   return `<span class="sale-prices"><strong>${productPrice(offer.variant)}</strong><del aria-label="Прежняя цена ${money(offer.oldPrice)}">${money(offer.oldPrice)}</del></span>`;
 }
 
+// Открываем фото при первом появлении артикула, сохраняя доступность самой карточки.
+const seenProductPhotos = new Set();
+const productPhotoObserver = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
+  let stagger = 0;
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting || !target.isConnected) continue;
+    observer.unobserve(target);
+    const sku = target.dataset.revealSku;
+    if (seenProductPhotos.has(sku)) continue;
+    seenProductPhotos.add(sku);
+    target.style.animationDelay = `${Math.min(stagger++, 2) * 32}ms`;
+    target.classList.add("product-photo-enter");
+  }
+}, { threshold: 0.12 }) : null;
+
+function observeProductPhotos(grid) {
+  if (!productPhotoObserver) return;
+  productPhotoObserver.disconnect();
+  for (const item of grid.querySelectorAll("[data-reveal-sku]")) {
+    if (!seenProductPhotos.has(item.dataset.revealSku)) productPhotoObserver.observe(item);
+  }
+}
+
 function renderHomeSale() {
   const grid = byId("sale-products");
   const featured = [...salePreviousPrices.keys()].map(sku => saleItems.get(sku)).filter(Boolean).slice(0, 4);
@@ -73,13 +103,14 @@ function renderHomeSale() {
   grid.innerHTML = featured.map(offer => {
     const { product, variant } = offer;
     return `<a class="sale-item" href="catalog.html?sale=1&amp;sku=${variant.sku}#product">
-      <span class="sale-photo"><img loading="lazy" decoding="async" src="${variant.photo || `assets/${variant.image}.jpg`}" alt="">
+      <span class="sale-photo" data-reveal-sku="${variant.sku}"><img loading="lazy" decoding="async" src="${variant.photo || `assets/${variant.image}.jpg`}" alt="">
         ${saleBadge(offer)}<span class="sale-arrow" aria-hidden="true">↗</span>
       </span>
       <span class="sale-title">${nbsp(product.name)}</span>${salePrice(offer)}
     </a>`;
   }).join("");
   byId("sale").hidden = false;
+  observeProductPhotos(grid);
 }
 
 function matchesAudience(product) {
@@ -88,15 +119,18 @@ function matchesAudience(product) {
 
 function matchesDepartment(product) {
   return (!filter.department || catalogLeaf.get(product.category).id === filter.department) &&
+    (!filter.capsuleCategories.length || filter.capsuleCategories.includes(product.category)) &&
+    (!filter.capsuleSkus.length || product.variants.some(variant => filter.capsuleSkus.includes(String(variant.sku)))) &&
     (!filter.sale || product.variants.some(variant => saleItems.has(variant.sku)));
 }
 
+const capsuleActive = () => filter.capsuleCategories.length > 0 || filter.capsuleSkus.length > 0;
 function listedVariant(product) {
   if (filter.sale) {
     return product.variants.find(variant => variant.sku === filter.saleSku) ||
       product.variants.find(variant => saleItems.has(variant.sku));
   }
-  return product.variants[0];
+  return product.variants.find(variant => filter.capsuleSkus.includes(String(variant.sku))) || product.variants[0];
 }
 
 function visibleProducts() {
@@ -137,6 +171,9 @@ function setupDepartment() {
     return;
   }
   if (!department) {
+    filter.capsuleCategories = [...new Set(params.getAll("capsule").filter(name => catalogLeaf.has(name)))];
+    filter.capsuleSkus = [...new Set(params.getAll("sku").filter(sku => catalogSkus.has(sku)))];
+    byId("capsule-scope").hidden = !capsuleActive();
     nav.innerHTML = catalogDepartments.map(group =>
       `<a class="department-button" href="catalog.html?section=${group.id}&amp;audience=${filter.audience}">${nbsp(group.name)}</a>`
     ).join("");
@@ -158,7 +195,7 @@ function updateFilterOptions() {
   const groups = filter.department
     ? catalogDepartments.filter(department => department.id === filter.department)
     : catalogDepartments;
-  const scopedCategories = filter.sale ? new Set(products.filter(matchesDepartment).map(product => product.category)) : null;
+  const scopedCategories = filter.sale || capsuleActive() ? new Set(products.filter(matchesDepartment).map(product => product.category)) : null;
   for (const department of groups) {
     const group = document.createElement("optgroup");
     group.label = department.name;
@@ -195,7 +232,7 @@ function renderCatalog() {
   byId("favorites-filter").setAttribute("aria-pressed", String(favoritesOnly));
   const matches = visibleProducts();
   const department = catalogDepartments.find(item => item.id === filter.department);
-  const scope = filter.category || department?.name || (filter.sale ? "Распродажа" : "Все разделы");
+  const scope = filter.category || department?.name || (filter.sale ? "Распродажа" : capsuleActive() ? "Вещи для капсулы" : "Все разделы");
   const results = matches.length + " " + word(matches.length, ["модель", "модели", "моделей"]);
   byId("results").textContent = results + " · " + scope;
   const selectedDepartment = filter.category ? catalogLeaf.get(filter.category) : department;
@@ -215,7 +252,7 @@ function renderCatalog() {
     return `<article class="product-card">
       ${favoriteControl(id)}
       <button type="button" class="product-open" data-action="product" data-id="${id}" data-sku="${variant.sku}">
-        <span class="product-picture" style="background:${variant.ground}">
+        <span class="product-picture" style="background:${variant.ground}" data-reveal-sku="${variant.sku}">
           <img loading="lazy" src="${variant.photo || `assets/${variant.image}.jpg`}" alt="">
           ${offer ? saleBadge(offer) : ""}
           <span class="card-arrow" aria-hidden="true">↗</span>
@@ -225,11 +262,15 @@ function renderCatalog() {
       </button>
     </article>`;
   }).join("") || empty;
+  observeProductPhotos(byId("products"));
   document.querySelectorAll("a.department-button").forEach(link => {
     const target = new URL(link.href);
     target.searchParams.set("audience", filter.audience);
     link.href = target.href;
   });
+  if (capsuleActive()) {
+    byId("capsule-clear").href = "catalog.html?audience=" + filter.audience;
+  }
   if (filter.sale) byId("sale-clear").href = "catalog.html?audience=" + filter.audience;
   document.querySelectorAll(".tabs button").forEach(button => button.setAttribute("aria-pressed", button.dataset.audience === filter.audience));
   document.querySelectorAll("[data-action=subcategory]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.category === filter.category)));
@@ -464,7 +505,7 @@ function addItem() {
   }
   if (!hasPrice(selected.variant)) return;
   addBasketLine(selected.product, selected.variant, selected.size || "");
-  persistBasket();
+  persistBasket({ added: true });
   dialogs.product.close();
   notify("Товар в корзине");
 }
@@ -578,7 +619,7 @@ if (byId("products")) {
   updateFilterOptions();
   renderCatalog();
   if (location.hash === "#query") byId("query").focus();
-  const requestedSku = filter.saleSku;
+  const requestedSku = filter.sale ? filter.saleSku : filter.capsuleSkus.length === 1 ? filter.capsuleSkus[0] : null;
   if (location.hash === "#product" && requestedSku) {
     const card = byId("products").querySelector(`.product-open[data-sku="${requestedSku}"]`);
     card?.focus({ preventScroll: true });
