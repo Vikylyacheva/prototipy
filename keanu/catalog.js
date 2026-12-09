@@ -244,12 +244,4 @@ const reviewGroups = [
       { name: "Юлия", date: "06 декабря", text: "Соответствует размеру" },
     ],
   },
-  {
-    productId: "hair-bow", sourceUrl: "https://www.wildberries.am/catalog/863245122/detail.aspx",
-    entries: [
-      { name: "Галина", date: "28 ноября", text: "Очень симпатичный бант, благодарю" },
-      { name: "Алина", date: "30 ноября", text: "Все целое. Красивый" },
-      { name: "Нина", date: "30 ноября", text: "Хороший бантик" },
-    ],
-  },
 ];
