@@ -77,7 +77,7 @@
 #more-products { margin:24px auto 0; display:flex; }
 #more-products[hidden] { display:none; }
 
-.brand-marquee { overflow:hidden; background:#faf9f6; color:#101010; }
+.brand-marquee { overflow:hidden; color:#101010; }
 .brand-ribbon { display:flex; width:max-content; padding-block:.15em; white-space:nowrap; font:500 clamp(34px,3.95vw,85px)/1.12 Arial,sans-serif; letter-spacing:-.055em; animation:brand-scroll 34s linear infinite; }
 @keyframes brand-scroll { to { transform:translateX(-50%); } }
 .brand-marquee:hover .brand-ribbon { animation-play-state:paused; }
@@ -116,8 +116,8 @@
 .look-checkout { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding-top:14px; margin-top:14px; border-top:1px solid var(--rule); }
 .look-checkout strong { margin-inline-start:6px; white-space:nowrap; }
 #buy-look { font-size:14px; font-weight:600; line-height:1.2; min-height:44px; }
-.look-stage { display:grid; place-items:center; overflow:clip; touch-action:pan-y pinch-zoom; }
-.look-body { width:min(100%,clamp(194px,19vw,292px)); aspect-ratio:440/960; position:relative; }
+.look-stage { display:grid; grid-template-columns:minmax(0,1fr); place-items:center; overflow:clip; touch-action:pan-y pinch-zoom; }
+.look-body { width:min(100%,clamp(238px,26vw,375px)); aspect-ratio:440/960; position:relative; }
 .look-figure { position:absolute; inset:0; }
 .look-figure img { width:100%; height:100%; object-fit:contain; }
 .look-dot { position:absolute; transform:translate(-50%,-50%); width:32px; height:32px; border:0; background:transparent; display:grid; place-items:center; padding:0; border-radius:50%; }
@@ -126,7 +126,7 @@
 .look-rail { min-width:0; text-align:center; }
 #look-previews { display:flex; overflow-x:auto; scrollbar-width:none; align-items:center; gap:2px; padding:4px; }
 #look-previews::-webkit-scrollbar { display:none; }
-#look-previews button { flex:0 0 calc(25% - 2px); padding:0; border:0; background:white; min-width:0; }
+#look-previews button { flex:0 0 37%; padding:0; border:0; background:white; min-width:0; }
 #look-previews button:focus-visible { outline-offset:-2px; }
 #look-previews img { width:100%; aspect-ratio:440/960; object-fit:contain; }
 .look-controls { display:flex; justify-content:center; align-items:center; gap:18px; margin-top:15px; }
@@ -138,16 +138,16 @@
 .look-line p { margin:3px 0; }
 .look-line select { min-height:36px; font:inherit; }
 @media (min-width:761px) and (max-width:1060px) {
-  .look-builder { grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr) minmax(0,.7fr); }
-  #look-previews button { flex-basis:43%; }
+  .look-builder { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.7fr); }
+  #look-previews button { flex-basis:57%; }
 }
 @media (max-width:760px) {
-  .look-builder { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:10px; }
+  .look-builder { grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:10px; }
   .look-selection { display:contents; }
   #look-genders { grid-row:1; grid-column:1/-1; margin:0; }
   .look-stage,.look-rail { grid-row:2; }
-  .look-body { width:min(100%,160px); }
-  #look-previews button { flex-basis:70%; }
+  .look-body { width:min(100%,240px); }
+  #look-previews button { flex-basis:90%; }
   .look-controls { gap:3px; }
   .look-controls button { width:36px; height:36px; }
   .look-cards,.look-checkout { grid-column:1/-1; }
