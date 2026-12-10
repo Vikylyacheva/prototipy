@@ -2,6 +2,7 @@
 
 const byId = id => document.getElementById(id);
 const money = amount => new Intl.NumberFormat("ru-RU").format(amount) + "\u00A0₽";
+const diagonalArrow = (className = "") => `<svg class="ui-arrow ${className}" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>`;
 const nbsp = text => text.replace(/(^|[\s(])(в|во|к|ко|на|по|о|об|с|со|у|из|за|до|от|под|при|для|без|над) /giu, "$1$2\u00A0");
 const word = (n, variants) => new Intl.PluralRules("ru").select(n) === "one" ? variants[0] :
   new Intl.PluralRules("ru").select(n) === "few" ? variants[1] : variants[2];
@@ -104,7 +105,7 @@ function renderHomeSale() {
     const { product, variant } = offer;
     return `<a class="sale-item" href="catalog.html?sale=1&amp;sku=${variant.sku}#product">
       <span class="sale-photo" data-reveal-sku="${variant.sku}"><img loading="lazy" decoding="async" src="${variant.photo || `assets/${variant.image}.jpg`}" alt="">
-        ${saleBadge(offer)}<span class="sale-arrow" aria-hidden="true">↗</span>
+        ${saleBadge(offer)}${diagonalArrow("sale-arrow")}
       </span>
       <span class="sale-title">${nbsp(product.name)}</span>${salePrice(offer)}
     </a>`;
@@ -239,7 +240,7 @@ function renderCatalog() {
   const hasSample = products.some(product => matchesDepartment(product) && (!filter.category || product.category === filter.category));
   const empty = selectedDepartment && !hasSample && !filter.query
     ? `<div class="empty"><p>Больше товаров раздела можно посмотреть у&nbsp;продавца.</p>
-         <a class="button" href="${selectedDepartment.url}" target="_blank" rel="noopener">Смотреть раздел на&nbsp;Wildberries ↗</a></div>`
+         <a class="button" href="${selectedDepartment.url}" target="_blank" rel="noopener">Смотреть раздел на&nbsp;Wildberries ${diagonalArrow()}</a></div>`
     : `<div class="empty"><p>По вашему запросу ничего не нашлось.</p>
          <button class="button" type="button" data-action="reset">Сбросить фильтры</button></div>`;
   byId("more-products").hidden = matches.length <= catalogLimit;
@@ -255,7 +256,7 @@ function renderCatalog() {
         <span class="product-picture" style="background:${variant.ground}" data-reveal-sku="${variant.sku}">
           <img loading="lazy" src="${variant.photo || `assets/${variant.image}.jpg`}" alt="">
           ${offer ? saleBadge(offer) : ""}
-          <span class="card-arrow" aria-hidden="true">↗</span>
+          ${diagonalArrow("card-arrow")}
         </span>
         <span class="product-meta"><span class="product-name">${nbsp(name)}</span>${offer ? salePrice(offer) : `<span class="price">${productPrice(variant)}</span>`}</span>
         <span class="card-sub">${nbsp(category)}${variantLabel}</span>
@@ -286,7 +287,7 @@ function reviewCard(group, review) {
   return `<article class="review">
     <div class="review-person"><span aria-hidden="true">${review.name[0]}</span><div><strong>${review.name}</strong><time>${review.date}</time></div></div>
     <blockquote>«${nbsp(review.text)}»</blockquote>
-    <a class="text-link" href="${group.sourceUrl}" target="_blank" rel="noopener">Wildberries ↗</a>
+    <a class="text-link" href="${group.sourceUrl}" target="_blank" rel="noopener">Wildberries ${diagonalArrow()}</a>
   </article>`;
 }
 
@@ -412,7 +413,7 @@ function renderProduct(product, variant = product.variants[0]) {
         ${buy}
         ${hasPrice(variant) ? '<p class="note">Актуальные цены и&nbsp;наличие — у&nbsp;продавца.</p>' : ''}
         ${product.composition ? `<details><summary>Состав${product.care ? " и уход" : ""}</summary><p>${nbsp(product.composition)} ${nbsp(product.care || "")}</p></details>` : ""}
-        <a id="product-source" class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">Карточка товара · ${sellerName(variant)} ↗</a>
+        <a id="product-source" class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener"><span>Карточка товара · ${sellerName(variant)}</span> ${diagonalArrow()}</a>
       </div>
     </div>
     ${group ? `<details class="product-reviews"><summary>Отзывы покупателей</summary>
@@ -426,7 +427,7 @@ function selectColor(sku) {
   if (offer) byId("detail-price").innerHTML = salePrice(offer);
   else byId("detail-price").textContent = productPrice(variant);
   byId("product-source").href = variantUrl(variant);
-  byId("product-source").textContent = "Карточка товара · " + sellerName(variant) + " ↗";
+  byId("product-source").querySelector("span").textContent = "Карточка товара · " + sellerName(variant);
   dialogs.product.querySelector(".detail-picture").style.background = variant.ground;
   dialogs.product.querySelector(".detail-picture img").src = variant.photo || "assets/" + variant.image + ".jpg";
   dialogs.product.querySelectorAll('[data-action="color"]').forEach(button => button.setAttribute("aria-pressed", button.dataset.sku === sku));
@@ -459,7 +460,7 @@ function renderCart() {
         </div><span class="price">${money(sum)}</span>
       </li>`).join("")}</ul>
       <p class="total"><span>Итого</span><span>${basketTotal(lines)}</span></p>
-      <button class="button primary modal-action" type="button" data-action="checkout">Оформить заказ <span aria-hidden="true">↗</span></button>`
+      <button class="button primary modal-action" type="button" data-action="checkout">Оформить заказ ${diagonalArrow()}</button>`
     : `<div class="empty"><p>Добавьте вещь из каталога, чтобы выбрать её для заказа.</p>
       <a class="button" data-action="close" href="#catalog">Перейти в каталог</a></div>`);
 }
@@ -479,7 +480,7 @@ function renderCheckout() {
       <label class="form-field">Имя <input name="name" autocomplete="off" maxlength="80"></label>
       <label class="form-field">Электронная почта <input name="email" type="email" autocomplete="off" placeholder="name@example.com" maxlength="120"></label>
       <label class="form-field">Город <input name="city" autocomplete="off" maxlength="80"></label>
-      <button class="button primary modal-action" type="submit">Посмотреть список покупок <span aria-hidden="true">↗</span></button>
+      <button class="button primary modal-action" type="submit">Посмотреть список покупок ${diagonalArrow()}</button>
       <button class="button modal-action" type="button" data-action="cart">Вернуться в корзину</button>
     </form>`;
 }
@@ -597,8 +598,8 @@ Object.values(dialogs).forEach(dialog => dialog.addEventListener("close", () => 
 dialogs.checkout.addEventListener("submit", event => {
   event.preventDefault();
   dialogs.checkout.innerHTML = dialogTitle("checkout", "Список покупок") +
-    `<div class="success-view"><p>Выбранные вещи сохранены в&nbsp;корзине. Для&nbsp;покупки откройте карточку у&nbsp;продавца.</p><ul>${describeBasket().map(({name,variant}) => `<li><a class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">${name} ↗</a></li>`).join("")}</ul>
-      <a class="button primary" href="#catalog" data-action="close">Вернуться в каталог <span aria-hidden="true">↗</span></a>
+    `<div class="success-view"><p>Выбранные вещи сохранены в&nbsp;корзине. Для&nbsp;покупки откройте карточку у&nbsp;продавца.</p><ul>${describeBasket().map(({name,variant}) => `<li><a class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">${name} ${diagonalArrow()}</a></li>`).join("")}</ul>
+      <a class="button primary" href="#catalog" data-action="close">Вернуться в каталог ${diagonalArrow()}</a>
     </div>`;
   dialogs.checkout.querySelector(".close").focus();
 });

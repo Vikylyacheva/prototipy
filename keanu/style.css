@@ -95,7 +95,7 @@ h2 { font-size: clamp(36px, 4vw, 60px); line-height: 1; font-weight: 650; letter
 .product-picture img { width: 92%; height: 92%; object-fit: contain; transition: transform 450ms var(--ease); }
 .product-open:hover img { transform: scale(1.035); }
 .product-open:hover .product-name { text-decoration: underline; text-underline-offset: 3px; }
-.card-arrow { position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; display: grid; place-items: center; background: var(--paper); border-radius: 4px; }
+.ui-arrow.card-arrow { position: absolute; right: 12px; bottom: 12px; width: 22px; height: 22px; }
 .product-meta { display: grid; gap: 2px; padding-top: 12px; }
 .product-name { min-block-size: 3em; font-size: 16px; font-weight: 650; }
 .price { white-space: nowrap; font-weight: 700; }

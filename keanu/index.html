@@ -12,12 +12,12 @@
   <meta property="og:description" content="Женская и мужская одежда keanu">
   <title>keanu — одежда на каждый день</title>
   <link rel="icon" href="assets/icon.png">
-  <link rel="stylesheet" href="style.css?v=7">
-  <script defer src="catalog.js?v=9"></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script defer src="catalog.js?v=10"></script>
   <script defer src="assortment.js?v=1"></script>
-  <link rel="stylesheet" href="runway.css?v=19">
-  <script defer src="shop.js?v=14"></script>
-  <script defer src="runway.js?v=5"></script>
+  <link rel="stylesheet" href="runway.css?v=20">
+  <script defer src="shop.js?v=15"></script>
+  <script defer src="runway.js?v=6"></script>
   <script defer src="campaign-dissolve.js?v=1"></script>
   <script defer src="brand-motion.js?v=4"></script>
   <script defer src="assets/vendor/gsap/gsap.min.js?v=3.15.1"></script>
@@ -48,8 +48,8 @@
   <main id="main">
     <section class="campaign" aria-label="Коллекции keanu">
       <div class="campaign-frame">
-        <a class="campaign-half women" href="catalog.html?audience=women"><span>Всё женское <b aria-hidden="true">↗</b></span></a>
-        <a class="campaign-half men" href="catalog.html?audience=men"><span>Всё мужское <b aria-hidden="true">↗</b></span></a>
+        <a class="campaign-half women" href="catalog.html?audience=women"><span>Всё женское <svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg></span></a>
+        <a class="campaign-half men" href="catalog.html?audience=men"><span>Всё мужское <svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg></span></a>
       </div>
       <h1 class="campaign-brand"><span class="campaign-brand-ink">keanu</span><canvas class="campaign-brand-dust" aria-hidden="true"></canvas></h1>
     </section>
@@ -59,17 +59,17 @@
         <div class="look-selection">
           <nav id="look-genders" aria-label="Выбор коллекции"></nav>
           <div id="look-items" class="look-cards"></div>
-          <div class="look-checkout"><div>Весь образ <strong id="look-total"></strong></div>
+          <div class="look-checkout"><div><span id="look-total-label">Весь образ</span> <strong id="look-total"></strong></div>
             <button class="button primary" id="buy-look" type="button">В&nbsp;корзину весь образ</button>
           </div>
         </div>
-        <div id="stage" class="look-stage"><div id="stage-lane" class="look-body"></div></div>
+        <div id="stage" class="look-stage"><div id="stage-lane" class="look-body"><div id="look-track" class="look-track"></div></div></div>
         <div class="look-rail">
           <div id="look-previews" aria-label="Другие образы"></div>
           <div class="look-controls">
-            <button type="button" data-step="-1" aria-label="Предыдущий образ">←</button>
+            <button type="button" data-step="-1" aria-label="Предыдущий образ"><svg class="ui-arrow ui-arrow--back" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#right"></use></svg></button>
             <span id="look-index" aria-live="polite"></span>
-            <button type="button" data-step="1" aria-label="Следующий образ">→</button>
+            <button type="button" data-step="1" aria-label="Следующий образ"><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#right"></use></svg></button>
           </div>
         </div>
       </div>
@@ -94,41 +94,40 @@
       <div class="cover-grid">
         <a class="cover-link" href="catalog.html?section=clothing">
           <img loading="lazy" decoding="async" src="assets/covers/clothing-detail.jpg" width="1303" height="1207" alt="">
-          <span>Одежда</span><b aria-hidden="true">↗</b>
+          <span>Одежда</span><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>
         </a>
         <a class="cover-link" href="catalog.html?section=shoes">
           <img loading="lazy" src="assets/covers/shoes.jpg" alt="">
-          <span>Обувь</span><b aria-hidden="true">↗</b>
+          <span>Обувь</span><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>
         </a>
         <a class="cover-link" href="catalog.html?section=headwear">
           <img loading="lazy" src="assets/covers/headwear.jpg" alt="">
-          <span>Головные уборы</span><b aria-hidden="true">↗</b>
+          <span>Головные уборы</span><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>
         </a>
         <a class="cover-link" href="catalog.html?section=accessories">
           <img loading="lazy" src="assets/covers/accessories.jpg" alt="">
-          <span>Аксессуары</span><b aria-hidden="true">↗</b>
+          <span>Аксессуары</span><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>
         </a>
         <a class="cover-link" href="catalog.html?section=hair">
           <img loading="lazy" src="assets/covers/hair.jpg" alt="">
-          <span>Аксессуары для&nbsp;волос</span><b aria-hidden="true">↗</b>
+          <span>Аксессуары для&nbsp;волос</span><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>
         </a>
         <a class="cover-link" href="catalog.html?section=jewelry">
           <img loading="lazy" src="assets/covers/jewelry.jpg" alt="">
-          <span>Бижутерия</span><b aria-hidden="true">↗</b>
+          <span>Бижутерия</span><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>
         </a>
         <a class="cover-link" href="catalog.html?section=beauty">
           <img loading="lazy" src="assets/covers/beauty.jpg" alt="">
-          <span>Красота</span><b aria-hidden="true">↗</b>
+          <span>Красота</span><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>
         </a>
       </div>
     </section>
     <section class="sale-section wrap" id="sale" aria-labelledby="sale-heading" hidden>
       <header class="sale-head">
         <div><h2 id="sale-heading">SALE</h2><p class="sale-sub">Скидки от&nbsp;50 до&nbsp;70%</p></div>
-        <a class="button primary" href="catalog.html?sale=1">Вся распродажа <span aria-hidden="true">↗</span></a>
+        <a class="button primary" href="catalog.html?sale=1">Вся распродажа <svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg></a>
       </header>
       <div class="sale-grid" id="sale-products"></div>
-      <p class="sale-note">Цены и скидки у&nbsp;продавца могут меняться</p>
     </section>
 
     <section class="trust" id="ratings" aria-labelledby="ratings-heading" data-moment="word-highlight">
@@ -136,9 +135,9 @@
         <div class="voices-heading">
           <h2 id="ratings-heading">Отзывы покупателей</h2>
           <div class="voices-controls">
-            <button type="button" id="voice-prev" aria-label="Предыдущий отзыв">←</button>
+            <button type="button" id="voice-prev" aria-label="Предыдущий отзыв"><svg class="ui-arrow ui-arrow--back" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#right"></use></svg></button>
             <span id="voice-position" aria-live="polite" aria-atomic="true"></span>
-            <button type="button" id="voice-next" aria-label="Следующий отзыв">→</button>
+            <button type="button" id="voice-next" aria-label="Следующий отзыв"><svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#right"></use></svg></button>
           </div>
         </div>
         <div class="rating-list" id="rating-list"></div>
