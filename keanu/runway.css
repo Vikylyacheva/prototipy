@@ -121,7 +121,7 @@
 /* Outfit builder */
 .runway { color:var(--ink); background:#fff; }
 .runway > h2 { margin:0 0 clamp(18px,2.4vw,36px); font-size:clamp(32px,4vw,64px); line-height:1.02; letter-spacing:-.065em; font-weight:550; }
-.look-builder { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.05fr); gap:clamp(8px,1.5vw,26px); align-items:center; }
+.look-builder { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.1fr); gap:clamp(10px,2.2vw,34px); align-items:start; }
 .look-selection { min-width:0; }
 #look-genders { display:flex; gap:20px; border-bottom:1px solid var(--rule); margin-bottom:14px; }
 #look-genders button { font:inherit; font-weight:600; min-height:44px; padding:0 2px; color:var(--muted); background:none; border:0; border-bottom:2px solid transparent; }
@@ -139,13 +139,19 @@
 .look-checkout { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding-top:14px; margin-top:14px; border-top:1px solid var(--rule); }
 .look-checkout strong { margin-inline-start:6px; white-space:nowrap; }
 #buy-look { font-size:14px; font-weight:600; line-height:1.2; min-height:44px; }
-.look-stage { display:grid; grid-template-columns:minmax(0,1fr); place-items:center; touch-action:pan-y pinch-zoom; }
-.look-body { width:min(100%,clamp(238px,26vw,375px)); aspect-ratio:440/960; position:relative; }
+.look-gallery { min-width:0; }
+.look-stage { touch-action:pan-y pinch-zoom; user-select:none; }
+.look-body { position:relative; height:clamp(370px,45vw,650px); overflow:hidden; overflow:clip; isolation:isolate; }
 .look-track { position:absolute; inset:0; }
-.look-figure { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
-.look-figure[data-offset="0"] { opacity:1; pointer-events:auto; }
-.look-figure.is-incoming { z-index:1; }
+.look-figure { position:absolute; inset-block:0; left:0; aspect-ratio:440/960; pointer-events:none; mix-blend-mode:multiply; }
+.look-figure[data-offset="0"] { z-index:2; }
 .look-figure img { width:100%; height:100%; object-fit:contain; }
+.look-preview-hit,.look-hotspots { position:absolute; inset:0; }
+.look-preview-hit { width:100%; padding:0; border:0; background:transparent; pointer-events:auto; }
+.look-preview-hit:focus-visible { outline-offset:-4px; }
+.look-hotspots { pointer-events:none; }
+.look-hotspots .look-dot { pointer-events:auto; }
+[data-look-changing] :is(.look-preview-hit,.look-hotspots .look-dot) { pointer-events:none; }
 .look-dot { position:absolute; transform:translate(-50%,-50%); width:32px; height:32px; border:0; background:transparent; display:grid; place-items:center; padding:0; border-radius:50%; }
 .look-dot span { position:relative; display:block; width:8px; height:8px; border-radius:50%; background:#f1efed; border:1px solid #67676b; transition:transform 150ms var(--ease),border-color 150ms var(--ease); }
 .look-dot { transition:opacity 130ms ease; }
@@ -164,40 +170,33 @@
   .look-dot:hover span { transform:scale(1.2); border-color:var(--accent); }
   [data-hotspots-visible] .look-dot:hover::before { animation:none; opacity:.30; }
 }
-.look-rail { min-width:0; text-align:center; }
-#look-previews { display:flex; overflow-x:auto; scrollbar-width:none; align-items:center; gap:2px; padding:4px; }
-#look-previews::-webkit-scrollbar { display:none; }
-#look-previews button { flex:0 0 37%; padding:0; border:0; background:white; min-width:0; }
-#look-previews button:focus-visible { outline-offset:-2px; }
-#look-previews img { width:100%; aspect-ratio:440/960; object-fit:contain; }
-.look-controls { display:flex; justify-content:center; align-items:center; gap:18px; margin-top:15px; }
+.look-controls { display:flex; justify-content:center; align-items:center; gap:12px; }
 .look-controls span { font-size:13px; font-variant-numeric:tabular-nums; }
 .look-bundle { display:grid; gap:12px; }
 .look-line { display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--rule); padding:8px 0; }
 .look-line img { width:68px; height:80px; object-fit:contain; }
 .look-line p { margin:3px 0; }
 .look-line select { min-height:44px; font:inherit; }
-@media (min-width:761px) and (max-width:1060px) {
-  .look-builder { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.7fr); }
-  #look-previews button { flex-basis:57%; }
-}
 @media (max-width:760px) {
-  .look-builder { grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:10px; }
+  .look-builder { grid-template-columns:minmax(120px,1fr) minmax(0,1.45fr); gap:10px; }
   .look-selection { display:contents; }
   #look-genders { grid-row:1; grid-column:1/-1; margin:0; }
-  .look-stage,.look-rail { grid-row:2; }
-  .look-body { width:min(100%,240px); }
-  #look-previews { overflow:hidden; touch-action:pan-y pinch-zoom; }
-  #look-previews button { flex-basis:100%; }
-  #look-previews button:not(:first-child) { display:none; }
-  .look-controls { gap:3px; }
-  .look-cards,.look-checkout { grid-column:1/-1; }
-  .look-cards { grid-row:3; }
-  .look-checkout { grid-row:4; margin:0; }
+  .look-gallery { grid-column:2; grid-row:2/4; position:sticky; top:12px; }
+  .look-body { height:clamp(264px,76vw,450px); }
+  .look-controls { gap:2px; }
+  .look-cards { grid-column:1; grid-row:2; grid-template-columns:1fr; gap:6px; }
+  .look-card { grid-template:1fr / minmax(0,1fr) 44px; }
+  .look-item { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:5px 3px 5px 6px; min-height:0; }
+  .look-item img { align-self:flex-start; width:clamp(38px,8vw,60px); height:clamp(36px,8vw,56px); }
+  .look-item span { font-size:11px; overflow-wrap:anywhere; }
+  .look-item strong { font-size:12px; }
+  .look-bag { align-self:end; }
+  .look-checkout { grid-column:1; grid-row:3; margin:0; padding-top:10px; font-size:13px; }
+  .look-checkout strong { display:block; margin-inline-start:0; }
+  #buy-look { width:100%; padding-inline:6px; font-size:12px; }
 }
-@media (max-width:365px) {
-  .look-controls { display:grid; grid-template-columns:repeat(2,44px); }
-  .look-controls span { grid-column:1/-1; grid-row:2; }
+@media (min-width:640px) and (max-width:760px) {
+  .look-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (prefers-reduced-motion:reduce) { .look-dot span { transition:none; } }
 /* Category covers */

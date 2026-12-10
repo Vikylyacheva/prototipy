@@ -17,10 +17,10 @@
   <script defer src="assortment.js?v=1"></script>
   <script defer src="product-details.js?v=3"></script>
   <script defer src="rich-family-details.js?v=1"></script>
-  <link rel="stylesheet" href="runway.css?v=21">
+  <link rel="stylesheet" href="runway.css?v=22">
   <link rel="stylesheet" href="product-info.css?v=1">
   <script defer src="shop.js?v=18"></script>
-  <script defer src="runway.js?v=7"></script>
+  <script defer src="runway.js?v=8"></script>
   <script defer src="campaign-dissolve.js?v=1"></script>
   <script defer src="brand-motion.js?v=4"></script>
   <script defer src="assets/vendor/gsap/gsap.min.js?v=3.15.1"></script>
@@ -66,9 +66,8 @@
             <button class="button primary" id="buy-look" type="button">В&nbsp;корзину весь образ</button>
           </div>
         </div>
-        <div id="stage" class="look-stage"><div id="stage-lane" class="look-body"><div id="look-track" class="look-track"></div></div></div>
-        <div class="look-rail">
-          <div id="look-previews" aria-label="Другие образы"></div>
+        <div class="look-gallery" role="group" aria-label="Карусель образов">
+          <div id="stage" class="look-stage"><div id="stage-lane" class="look-body"><div id="look-track" class="look-track"></div></div></div>
           <div class="look-controls">
             <button type="button" data-step="-1" aria-label="Предыдущий образ"><svg class="ui-arrow ui-arrow--back" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#right"></use></svg></button>
             <span id="look-index" aria-live="polite"></span>
