@@ -386,9 +386,61 @@ function measurements(product) {
   </tbody></table></div></details>`;
 }
 
+function galleryPhotos(variant) {
+  const count = productPhotoCounts.get(variant.sku);
+  if (!count) return [variant.photo || `assets/${variant.image}.jpg`];
+  return Array.from({ length: count }, (_, index) => `assets/product-views/${variant.sku}-${index + 1}.webp`);
+}
+
+function renderGallery(product, variant) {
+  const photos = galleryPhotos(variant);
+  const multiple = photos.length > 1;
+  return `<div class="product-picture detail-picture">
+    <img src="${photos[0]}" alt="${multiple || variant.photo ? product.name : "Иллюстрация · " + product.name}">
+  </div>
+  ${multiple ? `<div class="detail-thumbnails" role="group" aria-label="Фотографии товара">
+    ${photos.map((photo, index) => `<button class="detail-thumbnail" type="button" data-action="product-photo"
+      data-index="${index}" aria-label="Фото ${index + 1} из ${photos.length}" aria-pressed="${index === 0}">
+      <img src="${photo}" alt="" loading="lazy"></button>`).join("")}
+    </div><p class="note" id="detail-photo-status" role="status">Фото 1 из ${photos.length}</p>` : ""}`;
+}
+
+function selectProductPhoto(index) {
+  const photos = galleryPhotos(selected.variant);
+  const photo = dialogs.product.querySelector(".detail-picture img");
+  photo.src = photos[index];
+  photo.alt = `${selected.product.name} · фото ${index + 1}`;
+  byId("detail-photo-status").textContent = `Фото ${index + 1} из ${photos.length}`;
+  dialogs.product.querySelectorAll(".detail-thumbnail").forEach(button => {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.index) === index));
+  });
+}
+
+function renderProductFacts(product, variant) {
+  const details = verifiedProductDetails.get(variant.sku) || {};
+  const material = details.composition || product.composition;
+  const care = details.care || product.care;
+  const unknown = '<span class="note">Уточните у&nbsp;продавца</span>';
+  const icons = (details.symbols || []).map(key => {
+    const [shape, mark] = careSymbols[key];
+    return `<svg class="product-care-symbol" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <use href="assets/care-icons.svg#${shape}"></use>
+      ${mark ? `<text x="16" y="22" font-size="8" text-anchor="middle" fill="currentColor">${mark}</text>` : ""}
+    </svg>`;
+  }).join("");
+  return `<dl class="product-facts">
+    <div><dt>Артикул</dt><dd>${variant.sku}</dd></div>
+    <div><dt>Состав и&nbsp;материалы</dt><dd>${material ? nbsp(material) : unknown}</dd></div>
+    <div><dt>Страна производства</dt><dd>${details.country || unknown}</dd></div>
+    <div><dt>Уход</dt><dd>${icons ? `<div class="product-care-symbols">${icons}</div>` : ""}${care ? nbsp(care) : unknown}</dd></div>
+  </dl>`;
+}
+
 function renderProduct(product, variant = product.variants[0]) {
   const group = reviewsByProduct.get(product.id);
   const offer = filter.sale ? saleItems.get(variant.sku) : null;
+  const department = catalogLeaf.get(product.category)?.id;
+  const guideSection = { clothing: "clothing", shoes: "shoes", headwear: "headwear" }[department] || "accessories";
   const sizes = product.sizes.length ? `<div><span class="field-label">Размер</span><div class="choices" role="group" aria-label="Размер">
     ${product.sizes.map(([size]) => `<button class="choice" type="button" data-action="size" data-size="${size}" aria-pressed="false">${size}</button>`).join("")}
     </div><p class="error" id="size-error" role="status"></p>${measurements(product) || '<p class="note">Мерки можно уточнить в&nbsp;карточке продавца.</p>'}</div>` : "";
@@ -397,9 +449,7 @@ function renderProduct(product, variant = product.variants[0]) {
     : '<p class="note">Цена в&nbsp;рублях для этой модели не подтверждена. Подробности есть в&nbsp;карточке продавца.</p>';
   dialogs.product.innerHTML = dialogTitle("product", product.name) +
     `<div class="product-detail">
-      <div class="product-picture detail-picture" style="background:${variant.ground}">
-        <img src="${variant.photo || `assets/${variant.image}.jpg`}" alt="${variant.photo ? "Фото товара" : "Иллюстрация модели"}">
-      </div>
+      <div class="detail-gallery" id="detail-gallery">${renderGallery(product, variant)}</div>
       <div class="detail-main">
         <p class="note">${audienceName[product.audience]} · ${nbsp(product.category)}</p>
         <p class="price" id="detail-price">${offer ? salePrice(offer) : productPrice(variant)}</p>
@@ -410,9 +460,10 @@ function renderProduct(product, variant = product.variants[0]) {
           </button>`).join("")}
         </div></div>
         ${sizes}
+        <a class="text-link detail-size-guide" href="sizes.html#${guideSection}" target="_blank" rel="noopener" aria-label="Общая таблица размеров, в новой вкладке">Общая таблица размеров</a>
         ${buy}
         ${hasPrice(variant) ? '<p class="note">Актуальные цены и&nbsp;наличие — у&nbsp;продавца.</p>' : ''}
-        ${product.composition ? `<details><summary>Состав${product.care ? " и уход" : ""}</summary><p>${nbsp(product.composition)} ${nbsp(product.care || "")}</p></details>` : ""}
+        <details open><summary>Состав, страна и&nbsp;уход</summary><div id="detail-facts">${renderProductFacts(product, variant)}</div></details>
         <a id="product-source" class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener"><span>Карточка товара · ${sellerName(variant)}</span> ${diagonalArrow()}</a>
       </div>
     </div>
@@ -428,8 +479,8 @@ function selectColor(sku) {
   else byId("detail-price").textContent = productPrice(variant);
   byId("product-source").href = variantUrl(variant);
   byId("product-source").querySelector("span").textContent = "Карточка товара · " + sellerName(variant);
-  dialogs.product.querySelector(".detail-picture").style.background = variant.ground;
-  dialogs.product.querySelector(".detail-picture img").src = variant.photo || "assets/" + variant.image + ".jpg";
+  byId("detail-gallery").innerHTML = renderGallery(selected.product, variant);
+  byId("detail-facts").innerHTML = renderProductFacts(selected.product, variant);
   dialogs.product.querySelectorAll('[data-action="color"]').forEach(button => button.setAttribute("aria-pressed", button.dataset.sku === sku));
 }
 
@@ -568,6 +619,7 @@ document.addEventListener("click", event => {
       break;
     }
     case "color": selectColor(sku); break;
+    case "product-photo": selectProductPhoto(Number(index)); break;
     case "size":
       selected.size = size;
       dialogs.product.querySelectorAll('[data-action="size"]').forEach(item => item.setAttribute("aria-pressed", item.dataset.size === size));
