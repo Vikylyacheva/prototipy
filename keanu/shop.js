@@ -387,16 +387,23 @@ function measurements(product) {
 }
 
 function galleryPhotos(variant) {
+  const primary = variant.photo || `assets/${variant.image}.jpg`;
+  const sellerGallery = verifiedRichFamilyDetails.get(variant.sku)?.gallery;
+  if (sellerGallery) {
+    const [photoSku, ...views] = sellerGallery;
+    return views.map(view => view === 0 ? primary : `assets/rf-views/${photoSku}-${view}.webp`);
+  }
   const count = productPhotoCounts.get(variant.sku);
-  if (!count) return [variant.photo || `assets/${variant.image}.jpg`];
+  if (!count) return [primary];
   return Array.from({ length: count }, (_, index) => `assets/product-views/${variant.sku}-${index + 1}.webp`);
 }
 
 function renderGallery(product, variant) {
   const photos = galleryPhotos(variant);
   const multiple = photos.length > 1;
+  const isProductPhoto = multiple || variant.photo || verifiedRichFamilyDetails.get(variant.sku)?.gallery;
   return `<div class="product-picture detail-picture">
-    <img src="${photos[0]}" alt="${multiple || variant.photo ? product.name : "Иллюстрация · " + product.name}">
+    <img src="${photos[0]}" alt="${isProductPhoto ? product.name : "Иллюстрация · " + product.name}">
   </div>
   ${multiple ? `<div class="detail-thumbnails" role="group" aria-label="Фотографии товара">
     ${photos.map((photo, index) => `<button class="detail-thumbnail" type="button" data-action="product-photo"
@@ -417,10 +424,14 @@ function selectProductPhoto(index) {
 }
 
 function renderProductFacts(product, variant) {
-  const details = verifiedProductDetails.get(variant.sku) || {};
+  const details = verifiedProductDetails.get(variant.sku) || verifiedRichFamilyDetails.get(variant.sku) || {};
   const material = details.composition || product.composition;
   const care = details.care || product.care;
   const unknown = '<span class="note">Уточните у&nbsp;продавца</span>';
+  // Тексты продавцов выводятся как текст, даже если в источнике были HTML-символы.
+  const field = value => value ? nbsp(value).replace(/[&<>]/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+  })[character]) : unknown;
   const icons = (details.symbols || []).map(key => {
     const [shape, mark] = careSymbols[key];
     return `<svg class="product-care-symbol" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
@@ -430,9 +441,9 @@ function renderProductFacts(product, variant) {
   }).join("");
   return `<dl class="product-facts">
     <div><dt>Артикул</dt><dd>${variant.sku}</dd></div>
-    <div><dt>Состав и&nbsp;материалы</dt><dd>${material ? nbsp(material) : unknown}</dd></div>
-    <div><dt>Страна производства</dt><dd>${details.country || unknown}</dd></div>
-    <div><dt>Уход</dt><dd>${icons ? `<div class="product-care-symbols">${icons}</div>` : ""}${care ? nbsp(care) : unknown}</dd></div>
+    <div><dt>Состав и&nbsp;материалы</dt><dd>${field(material)}</dd></div>
+    <div><dt>Страна производства</dt><dd>${field(details.country)}</dd></div>
+    <div><dt>Уход</dt><dd>${icons ? `<div class="product-care-symbols">${icons}</div>` : ""}${field(care)}</dd></div>
   </dl>`;
 }
 
