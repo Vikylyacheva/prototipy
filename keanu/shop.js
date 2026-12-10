@@ -426,13 +426,19 @@ function selectProductPhoto(index) {
 function renderProductFacts(product, variant) {
   const details = verifiedProductDetails.get(variant.sku) || verifiedRichFamilyDetails.get(variant.sku) || {};
   const material = details.composition || product.composition;
-  const care = details.care || product.care;
+  const localCare = details.care || product.care;
+  const marketCare = !localCare && variant.seller === "Rich Family"
+    ? richFamilyCareFromWildberries.get(variant.sku)
+    : undefined;
+  const careSource = marketCare
+    ? `<p><a class="text-link" href="${source(marketCare.wbSku)}" target="_blank" rel="noopener">Уход по&nbsp;данным Wildberries</a></p>`
+    : "";
   const unknown = '<span class="note">Уточните у&nbsp;продавца</span>';
   // Тексты продавцов выводятся как текст, даже если в источнике были HTML-символы.
   const field = value => value ? nbsp(value).replace(/[&<>]/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;",
   })[character]) : unknown;
-  const icons = (details.symbols || []).map(key => {
+  const icons = (marketCare?.symbols || details.symbols || []).map(key => {
     const [shape, mark] = careSymbols[key];
     return `<svg class="product-care-symbol" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <use href="assets/care-icons.svg#${shape}"></use>
@@ -443,7 +449,7 @@ function renderProductFacts(product, variant) {
     <div><dt>Артикул</dt><dd>${variant.sku}</dd></div>
     <div><dt>Состав и&nbsp;материалы</dt><dd>${field(material)}</dd></div>
     <div><dt>Страна производства</dt><dd>${field(details.country)}</dd></div>
-    <div><dt>Уход</dt><dd>${icons ? `<div class="product-care-symbols">${icons}</div>` : ""}${field(care)}</dd></div>
+    <div><dt>Уход</dt><dd>${icons ? `<div class="product-care-symbols">${icons}</div>` : ""}${field(localCare || marketCare?.care)}${careSource}</dd></div>
   </dl>`;
 }
 
