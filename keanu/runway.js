@@ -17,6 +17,7 @@ const chosenLooks = { women: 0, men: outfits.findIndex(look => look.audience ===
 let collection = "women";
 let transition;
 let gesture;
+let blendedFigure;
 const lookNumbers = () => outfits.map((_, index) => index).filter(index => outfits[index].audience === collection);
 const atOffset = (list, position, step) => list[(position + step + list.length) % list.length];
 const piecesFor = look => look.items.flatMap((entry, slot) => {
@@ -48,11 +49,23 @@ function figureFor(index, offset) {
   return figure;
 }
 
+function blendFigure(figure, opacity = 0) {
+  if (blendedFigure !== figure) {
+    blendedFigure?.classList.remove("is-incoming");
+    blendedFigure?.style.removeProperty("opacity");
+    blendedFigure = figure;
+    figure?.classList.add("is-incoming");
+  }
+  if (figure) figure.style.opacity = opacity;
+  scene.toggleAttribute("data-look-changing", Boolean(figure));
+}
+
 function renderRunway() {
   const index = chosenLooks[collection];
   const list = lookNumbers();
   const position = list.indexOf(index);
   const items = pieces();
+  blendFigure(null);
   byId("look-items").innerHTML = items.map(({product,variant,label}, i) =>
     `<article class="look-card">
       <button class="look-item" data-piece="${i}" type="button" aria-label="${label} — ${product.name}">
@@ -62,7 +75,6 @@ function renderRunway() {
       <button class="look-bag" type="button" data-add-piece="${i}" aria-label="В корзину — ${product.name}"><span class="bag-icon icon" aria-hidden="true"></span></button>
     </article>`).join("");
   track.replaceChildren(figureFor(index, 0), ...[-1, 1].map(step => figureFor(atOffset(list, position, step), step)));
-  track.style.transform = "";
   const other = list.slice(position + 1).concat(list.slice(0,position));
   preview.innerHTML = other.map(i =>
     `<button type="button" data-look="${i}" aria-label="Выбрать образ «${outfits[i].title}»"><img src="${portrait(i)}" alt="" draggable="false"></button>`).join("");
@@ -76,34 +88,47 @@ function renderRunway() {
 
 function moveLook(index, direction, focusPreview = false) {
   if (transition) return;
-  const current = chosenLooks[collection];
+  const changing = index !== chosenLooks[collection];
+  const request = { animation: null };
   const finish = () => {
+    if (transition !== request) return;
+    transition = null;
     chosenLooks[collection] = index;
-    if (index !== current) renderRunway();
-    else track.style.transform = "";
+    if (changing) renderRunway();
+    else blendFigure(null);
+    request.animation?.cancel();
     if (focusPreview) preview.firstElementChild?.focus({preventScroll:true});
   };
-  if (reduceMotion.matches || !track.animate) {
-    finish();
-    return;
-  }
-  if (direction) {
-    const figure = figures.get(index);
+  let figure = blendedFigure;
+  if (changing) {
+    figure = figures.get(index);
     if (figure?.parentElement !== track || Number(figure.dataset.offset) !== direction) {
-      track.querySelector(`[data-offset="${direction}"]`).replaceWith(figureFor(index, direction));
+      figure = figureFor(index, direction);
+      track.querySelector(`[data-offset="${direction}"]`).replaceWith(figure);
     }
   }
-  // Текущий образ и соседи сдвигаются одной лентой, затем лента снова центрируется.
-  const animation = track.animate([
-    { transform:track.style.transform || "translateX(0)" },
-    { transform:`translateX(${-direction * 100}%)` },
-  ], { duration:300, easing:"cubic-bezier(.22,1,.36,1)", fill:"forwards" });
-  transition = animation;
-  animation.onfinish = () => {
-    transition = null;
-    finish();
-    animation.cancel();
+  const start = () => {
+    if (transition !== request) return;
+    if (!figure?.animate || reduceMotion.matches) {
+      finish();
+      return;
+    }
+    // Следующая модель проявляется поверх текущей, пока обе стоят на месте.
+    const opacity = figure === blendedFigure ? Number(figure.style.opacity) : 0;
+    blendFigure(figure, opacity);
+    request.animation = figure.animate([{ opacity }, { opacity: changing ? 1 : 0 }], {
+      duration: changing ? 440 : 220, easing:"cubic-bezier(.33,0,.2,1)", fill:"forwards",
+    });
+    request.animation.onfinish = finish;
   };
+  transition = request;
+  const image = changing ? figure.querySelector("img") : null;
+  if (!image || (image.complete && image.naturalWidth)) start();
+  else image.decode().then(start, () => {
+    if (transition !== request) return;
+    transition = null;
+    blendFigure(null);
+  });
 }
 
 function advanceLook(step) {
@@ -153,7 +178,7 @@ lookSection.addEventListener("click", event => {
   if (!button) return;
   const data = button.dataset;
   if (data.collection && collection !== data.collection) {
-    transition?.cancel();
+    transition?.animation?.cancel();
     transition = null;
     gesture = null;
     collection = data.collection;
@@ -190,8 +215,9 @@ for (const surface of [stage, preview]) {
       surface.setPointerCapture(event.pointerId);
     }
     if (!reduceMotion.matches) {
-      const width = scene.clientWidth;
-      track.style.transform = `translateX(${Math.max(-width, Math.min(width, dx))}px)`;
+      const figure = dx ? track.querySelector(`[data-offset="${dx < 0 ? 1 : -1}"]`) : null;
+      const progress = Math.min(.8, Math.abs(dx) / (scene.clientWidth * .72));
+      blendFigure(figure?.querySelector("img").naturalWidth ? figure : null, progress);
     }
   });
   surface.addEventListener("pointerup", event => {
@@ -216,7 +242,7 @@ for (const surface of [stage, preview]) {
 }
 reduceMotion.addEventListener("change", () => {
   if (!reduceMotion.matches) return;
-  track.style.transform = "";
-  transition?.finish();
+  if (transition?.animation) transition.animation.finish();
+  else blendFigure(null);
 });
 renderRunway();
