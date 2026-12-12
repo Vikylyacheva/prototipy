@@ -175,6 +175,7 @@
 .look-bundle { display:grid; gap:12px; }
 .look-line { display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--rule); padding:8px 0; }
 .look-line img { width:68px; height:80px; object-fit:contain; }
+:is(.look-item,.look-line) img[src$="/892353695-7.webp"] { object-view-box:inset(35% 33%); }
 .look-line p { margin:3px 0; }
 .look-line select { min-height:44px; font:inherit; }
 @media (max-width:760px) {

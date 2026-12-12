@@ -5,6 +5,31 @@ const stage = byId("stage");
 const scene = byId("stage-lane");
 const track = byId("look-track");
 const slots = ["Верхняя одежда", "Верх", "Низ", "Обувь", "Аксессуары", "Головной убор"];
+// Ракурсы того же артикула без надписей для витрины и списка вещей образа.
+const lookProductPhotos = new Map([
+  [175958816, "assets/look-product-photos/175958816-8.webp"],
+  [257974062, "assets/look-product-photos/257974062-9.webp"],
+  [341396976, "assets/look-product-photos/341396976-10.webp"],
+  [395689, "assets/look-product-photos/395689-8.webp"],
+  [395726, "assets/look-product-photos/395726-9.webp"],
+  [424624, "assets/look-product-photos/424624-12.webp"],
+  [424680, "assets/look-product-photos/424680-11.webp"],
+  [424685, "assets/look-product-photos/424685-11.webp"],
+  [431312, "assets/look-product-photos/431312-10.webp"],
+  [446847, "assets/rf-views/446847-2.webp"],
+  [446855, "assets/rf-views/446855-2.webp"],
+  [484508, "assets/rf-views/484508-2.webp"],
+  [484536, "assets/rf-views/484536-2.webp"],
+  [491755, "assets/look-product-photos/491755-clean.webp"],
+  [491855, "assets/look-product-photos/491855-clean.webp"],
+  [500184697, "assets/look-product-photos/500184697-7.webp"],
+  [517101, "assets/rf-views/517101-2.webp"],
+  [518132517, "assets/look-product-photos/518132517-10.webp"],
+  [892353695, "assets/look-product-photos/892353695-7.webp"],
+  [986741071, "assets/look-product-photos/986741071-10.webp"],
+  [1288851945, "assets/product-views/1288851945-3.webp"],
+  [1288851948, "assets/product-views/1288851948-3.webp"],
+]);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const mobileRunway = matchMedia("(max-width: 760px)");
 if ("IntersectionObserver" in window) {
@@ -30,7 +55,7 @@ const piecesFor = look => look.items.flatMap((entry, slot) => {
   return [{ product, variant, x, y, label: slots[slot] }];
 });
 const pieces = () => piecesFor(outfits[chosenLooks[collection]]);
-const photo = variant => variant.photo || `assets/${variant.image}.jpg`;
+const photo = variant => lookProductPhotos.get(variant.sku) || variant.photo || `assets/${variant.image}.jpg`;
 const portrait = index => `assets/looks/${outfits[index].image}.webp?v=2`;
 const total = items => money(items.reduce((sum, {variant}) => sum + variant.price, 0));
 const figures = new Map();
