@@ -167,7 +167,6 @@ function setupDepartment() {
     byId("catalog-heading").textContent = "SALE";
     document.title = "Распродажа KEANU";
     byId("sale-scope").hidden = false;
-    byId("sale-catalog-note").hidden = false;
     nav.hidden = true;
     return;
   }
@@ -239,8 +238,8 @@ function renderCatalog() {
   const selectedDepartment = filter.category ? catalogLeaf.get(filter.category) : department;
   const hasSample = products.some(product => matchesDepartment(product) && (!filter.category || product.category === filter.category));
   const empty = selectedDepartment && !hasSample && !filter.query
-    ? `<div class="empty"><p>Больше товаров раздела можно посмотреть у&nbsp;продавца.</p>
-         <a class="button" href="${selectedDepartment.url}" target="_blank" rel="noopener">Смотреть раздел на&nbsp;Wildberries ${diagonalArrow()}</a></div>`
+    ? `<div class="empty"><p>В&nbsp;этом разделе пока нет товаров.</p>
+         <a class="button" href="catalog.html?audience=${filter.audience}">Все товары каталога ${diagonalArrow()}</a></div>`
     : `<div class="empty"><p>По вашему запросу ничего не нашлось.</p>
          <button class="button" type="button" data-action="reset">Сбросить фильтры</button></div>`;
   byId("more-products").hidden = matches.length <= catalogLimit;
@@ -433,7 +432,7 @@ function renderProductFacts(product, variant) {
   const careSource = marketCare
     ? `<p><a class="text-link" href="${source(marketCare.wbSku)}" target="_blank" rel="noopener">Уход по&nbsp;данным Wildberries</a></p>`
     : "";
-  const unknown = '<span class="note">Уточните у&nbsp;продавца</span>';
+  const unknown = '<span class="note">Нет данных для&nbsp;этой модели</span>';
   // Тексты продавцов выводятся как текст, даже если в источнике были HTML-символы.
   const field = value => value ? nbsp(value).replace(/[&<>]/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;",
@@ -460,10 +459,10 @@ function renderProduct(product, variant = product.variants[0]) {
   const guideSection = { clothing: "clothing", shoes: "shoes", headwear: "headwear" }[department] || "accessories";
   const sizes = product.sizes.length ? `<div><span class="field-label">Размер</span><div class="choices" role="group" aria-label="Размер">
     ${product.sizes.map(([size]) => `<button class="choice" type="button" data-action="size" data-size="${size}" aria-pressed="false">${size}</button>`).join("")}
-    </div><p class="error" id="size-error" role="status"></p>${measurements(product) || '<p class="note">Мерки можно уточнить в&nbsp;карточке продавца.</p>'}</div>` : "";
+    </div><p class="error" id="size-error" role="status"></p>${measurements(product) || '<p class="note">Для&nbsp;подбора размера используйте общую таблицу.</p>'}</div>` : "";
   const buy = hasPrice(variant)
     ? '<button class="button primary modal-action" type="button" data-action="add">В корзину <span aria-hidden="true">+</span></button>'
-    : '<p class="note">Цена в&nbsp;рублях для этой модели не подтверждена. Подробности есть в&nbsp;карточке продавца.</p>';
+    : '<p class="note">Цена этой модели пока не&nbsp;указана.</p>';
   dialogs.product.innerHTML = dialogTitle("product", product.name) +
     `<div class="product-detail">
       <div class="detail-gallery" id="detail-gallery">${renderGallery(product, variant)}</div>
@@ -479,7 +478,6 @@ function renderProduct(product, variant = product.variants[0]) {
         ${sizes}
         <a class="text-link detail-size-guide" href="sizes.html#${guideSection}" target="_blank" rel="noopener" aria-label="Общая таблица размеров, в новой вкладке">Общая таблица размеров</a>
         ${buy}
-        ${hasPrice(variant) ? '<p class="note">Актуальные цены и&nbsp;наличие — у&nbsp;продавца.</p>' : ''}
         <details open><summary>Состав, страна и&nbsp;уход</summary><div id="detail-facts">${renderProductFacts(product, variant)}</div></details>
         <a id="product-source" class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener"><span>Карточка товара · ${sellerName(variant)}</span> ${diagonalArrow()}</a>
       </div>
@@ -528,22 +526,22 @@ function renderCart() {
         </div><span class="price">${money(sum)}</span>
       </li>`).join("")}</ul>
       <p class="total"><span>Итого</span><span>${basketTotal(lines)}</span></p>
-      <button class="button primary modal-action" type="button" data-action="checkout">Оформить заказ ${diagonalArrow()}</button>`
+      <button class="button primary modal-action" type="button" data-action="checkout">Подготовить список покупок ${diagonalArrow()}</button>`
     : `<div class="empty"><p>Добавьте вещь из каталога, чтобы выбрать её для заказа.</p>
       <a class="button" data-action="close" href="#catalog">Перейти в каталог</a></div>`);
 }
 
 function renderCheckout() {
   const lines = describeBasket();
-  dialogs.checkout.innerHTML = dialogTitle("checkout", "Оформление заказа") +
+  dialogs.checkout.innerHTML = dialogTitle("checkout", "Подборка покупок") +
     `<div class="demo-summary" aria-label="Выбранные товары">${lines.map(({ name, size, quantity, variant, sum }) => `
       <p><span>${name} · ${nbsp(variant.color)}${size ? " · " + size : ""} × ${quantity}</span><strong class="price">${money(sum)}</strong></p>
     `).join("")}</div>
     <p class="total"><span>Товары</span><span>${basketTotal(lines)}</span></p>
     <details class="checkout-terms" open><summary>Доставка, оплата и&nbsp;возврат</summary>
-      <p class="note">Условия покупки указаны на&nbsp;странице товара у&nbsp;продавца.</p>
+      <p class="note">На&nbsp;сайте KEANU можно собрать подборку. Оплата, доставка и&nbsp;возврат пока недоступны. <a class="text-link" href="legal.html#purchase">Учебные условия магазина</a></p>
     </details>
-    <p class="note">Контакты можно пропустить. Подборка хранится в&nbsp;вашем браузере. Для&nbsp;покупки перейдите к&nbsp;продавцу.</p>
+    <p class="note">Подборка хранится в&nbsp;вашем браузере. Контактные поля можно пропустить. <a class="text-link" href="privacy.html#storage">Как хранятся данные</a></p>
     <form class="checkout-form">
       <label class="form-field">Имя <input name="name" autocomplete="off" maxlength="80"></label>
       <label class="form-field">Электронная почта <input name="email" type="email" autocomplete="off" placeholder="name@example.com" maxlength="120"></label>
@@ -667,7 +665,7 @@ Object.values(dialogs).forEach(dialog => dialog.addEventListener("close", () => 
 dialogs.checkout.addEventListener("submit", event => {
   event.preventDefault();
   dialogs.checkout.innerHTML = dialogTitle("checkout", "Список покупок") +
-    `<div class="success-view"><p>Выбранные вещи сохранены в&nbsp;корзине. Для&nbsp;покупки откройте карточку у&nbsp;продавца.</p><ul>${describeBasket().map(({name,variant}) => `<li><a class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">${name} ${diagonalArrow()}</a></li>`).join("")}</ul>
+    `<div class="success-view"><p>Выбранные вещи сохранены в&nbsp;корзине.</p><ul>${describeBasket().map(({name,variant}) => `<li><a class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">${name} · ${sellerName(variant)} ${diagonalArrow()}</a></li>`).join("")}</ul>
       <a class="button primary" href="#catalog" data-action="close">Вернуться в каталог ${diagonalArrow()}</a>
     </div>`;
   dialogs.checkout.querySelector(".close").focus();
