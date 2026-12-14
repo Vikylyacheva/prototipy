@@ -11,8 +11,8 @@
     narrow: "(max-width: 680px)",
   }, ({ conditions }) => {
     if (!conditions.enabled) return;
-    const depths = [4.4, 2.8, 4.9, 3.7];
-    const amplitude = conditions.narrow ? 0.48 : 1;
+    const depths = [5.6, 3.1, 6.1, 4.1];
+    const amplitude = conditions.narrow ? 0.45 : 1;
     const scale = conditions.narrow ? 0.95 : 0.90;
 
     // Двигается только фото. Положение названия и кнопки остаётся стабильным.

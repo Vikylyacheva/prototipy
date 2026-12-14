@@ -80,7 +80,7 @@
   .voices-heading { margin-bottom:16px; }
   .voices-heading h2 { font-size:clamp(32px,7vw,44px); }
   .voices-controls { display:none; }
-  .trust .review { min-height:228px; }
+  .trust .review { min-height:228px; flex-basis:calc(100% - 24px); }
 }
 #more-products { margin:24px auto 0; display:flex; }
 #more-products[hidden] { display:none; }
@@ -112,6 +112,17 @@
   .brand-copy.has-enter-animation.is-revealed > .brand-lead { transition-delay:110ms; }
 }
 .brand-features { border-bottom:1px solid var(--rule); }
+.brand-copy h2 > span { display:block; overflow:hidden; padding-bottom:.075em; margin-bottom:-.075em; }
+.brand-copy h2 > span > span { display:block; }
+.brand-features-rule,.footer-motion-rule { height:1px; background:var(--rule); transform-origin:left; }
+.footer-motion-rule + .footer-documents { border-top:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .brand-copy.has-enter-animation:not(.is-revealed):not(:focus-within) h2 > span > span { transform:translateY(112%); }
+  .brand-copy.is-revealed h2 > span > span { transition:transform 470ms var(--ease); }
+  .brand-copy.is-revealed h2 > span:nth-child(2) > span { transition-delay:70ms; }
+  .brand-copy.is-revealed h2 > span:nth-child(3) > span { transition-delay:140ms; }
+  .brand-copy.has-enter-animation.is-revealed > .brand-catalog { transition-delay:240ms; }
+}
 .brand-benefits { list-style:none; padding:0; margin-block:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
 .brand-benefits li { border-left:1px solid var(--rule); padding:21px 16px 21px 18px; }
 .brand-benefits li:first-child { border-left:0; padding-left:0; }

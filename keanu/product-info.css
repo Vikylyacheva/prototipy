@@ -106,3 +106,9 @@
 .order-confirmation dl { display:grid; gap:7px; padding:12px 0; border-block:1px solid var(--rule); }
 .order-confirmation dl div { display:flex; justify-content:space-between; gap:12px; }
 .order-confirmation dd { margin:0; font-weight:700; }
+
+.detail-picture .detail-photo-previous { position:absolute; inset:0; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .order-confirmation dl { animation:order-receipt-in 330ms var(--ease) both; }
+  @keyframes order-receipt-in { from { opacity:.15; transform:translateY(8px); } to { opacity:1; transform:none; } }
+}

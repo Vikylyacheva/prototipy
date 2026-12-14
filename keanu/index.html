@@ -17,15 +17,16 @@
   <script defer src="assortment.js?v=1"></script>
   <script defer src="product-details.js?v=3"></script>
   <script defer src="rich-family-details.js?v=1"></script>
-  <link rel="stylesheet" href="runway.css?v=25">
-  <link rel="stylesheet" href="product-info.css?v=2">
-  <script defer src="shop.js?v=21"></script>
+  <link rel="stylesheet" href="runway.css?v=26">
+  <link rel="stylesheet" href="product-info.css?v=3">
+  <script defer src="shop.js?v=22"></script>
   <script defer src="runway.js?v=9"></script>
   <script defer src="campaign-dissolve.js?v=1"></script>
   <script defer src="brand-motion.js?v=4"></script>
   <script defer src="assets/vendor/gsap/gsap.min.js?v=3.15.1"></script>
   <script defer src="assets/vendor/gsap/ScrollTrigger.min.js?v=3.15.1"></script>
-  <script defer src="sale-parallax.js?v=1"></script>
+  <script defer src="sale-parallax.js?v=2"></script>
+  <script defer src="section-motion.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">К&nbsp;содержанию</a>
@@ -84,12 +85,13 @@
         <img class="brand-photo" src="assets/about-keanu-detail.jpg" width="1755" height="896" alt="" loading="lazy" decoding="async">
         <div class="brand-copy wrap">
           <p class="brand-slogan">KEANU — одежда для&nbsp;всех</p>
-          <h2 id="brand-heading">База, которая работает каждый день</h2>
+          <h2 id="brand-heading"><span><span>База, которая</span></span> <span><span>работает</span></span> <span><span>каждый день</span></span></h2>
           <p class="brand-lead">Одна вещь на&nbsp;несколько образов. Утром на&nbsp;тренировку, днём на&nbsp;прогулку, вечером к&nbsp;друзьям.</p>
           <a class="button brand-catalog" href="catalog.html">Перейти в&nbsp;каталог <svg class="ui-arrow" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#right"></use></svg></a>
         </div>
       </div>
       <div class="brand-features">
+        <div class="brand-features-rule wrap" aria-hidden="true"></div>
         <ul class="brand-benefits wrap">
           <li><h3>Мягкий трикотаж</h3><p>Футболки, лонгсливы и&nbsp;свитшоты</p></li>
           <li><h3>Лаконичный крой</h3><p>Прямые и&nbsp;свободные силуэты</p></li>
@@ -156,7 +158,7 @@
       <div id="keanu-quiz-app" data-telegram-bot-href="">
         <noscript>Чтобы подобрать образ, включи JavaScript.</noscript>
       </div>
-      <script type="module" src="quiz/keanu-quiz.js?v=4"></script>
+      <script type="module" src="quiz/keanu-quiz.js?v=5"></script>
     </section>
     <section class="help wrap" id="help" aria-labelledby="help-heading">
       <div><p class="eyebrow"><span></span> Помощь с&nbsp;покупкой</p><h2 id="help-heading">Покупателям</h2></div>
@@ -188,6 +190,7 @@
       <div><strong>Каталог</strong><a href="catalog.html?audience=women">Женщинам</a><a href="catalog.html?audience=men">Мужчинам</a></div>
       <div><strong>Покупателям</strong><a href="#help">Вопросы и&nbsp;ответы</a><a href="sizes.html">Таблица размеров</a></div>
     </div>
+    <div class="wrap footer-motion-rule" aria-hidden="true"></div>
     <ul class="wrap footer-documents" aria-label="Документы">
       <li><a href="legal.html#seller">Реквизиты</a></li>
       <li><a href="offer.html">Публичная оферта · образец</a></li>

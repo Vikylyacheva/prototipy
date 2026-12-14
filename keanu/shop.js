@@ -1,6 +1,7 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
+const quietMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const money = amount => new Intl.NumberFormat("ru-RU").format(amount) + "\u00A0₽";
 const diagonalArrow = (className = "") => `<svg class="ui-arrow ${className}" aria-hidden="true" focusable="false"><use href="assets/arrows.svg#up-right"></use></svg>`;
 const nbsp = text => text.replace(/(^|[\s(])(в|во|к|ко|на|по|о|об|с|со|у|из|за|до|от|под|при|для|без|над) /giu, "$1$2\u00A0");
@@ -225,6 +226,7 @@ byId("more-products")?.addEventListener("click", () => {
 });
 function renderCatalog() {
   const activeFilter = JSON.stringify([filter, favoritesOnly]);
+  const filterChanged = previousFilter && previousFilter !== activeFilter;
   if (previousFilter !== activeFilter) {
     previousFilter = activeFilter;
     catalogLimit = 36;
@@ -262,7 +264,12 @@ function renderCatalog() {
       </button>
     </article>`;
   }).join("") || empty;
-  observeProductPhotos(byId("products"));
+  const grid = byId("products");
+  observeProductPhotos(grid);
+  if (filterChanged && !quietMotion.matches) {
+    grid.getAnimations().forEach(animation => animation.cancel());
+    grid.animate([{ opacity:.65 }, { opacity:1 }], { duration:190, easing:"ease-out" });
+  }
   document.querySelectorAll("a.department-button").forEach(link => {
     const target = new URL(link.href);
     target.searchParams.set("audience", filter.audience);
@@ -301,7 +308,8 @@ function ratingSection() {
   byRow.push(byRow.shift());
   let first = 0;
   const count = byRow.length;
-  function render(direction = 0) {
+  let cardStep = 0;
+  function render(direction = 0, dragOffset = 0) {
     const visible = Number(getComputedStyle(viewport).getPropertyValue("--visible"));
     track.replaceChildren();
     for (let slot = -1; slot <= visible; slot++) {
@@ -310,18 +318,19 @@ function ratingSection() {
       track.lastElementChild.inert = slot < 0 || slot === visible;
     }
     const step = track.children[1].offsetLeft - track.children[0].offsetLeft;
+    cardStep = step;
     track.style.transform = `translateX(${-step}px)`;
     track.getAnimations().forEach(animation => animation.cancel());
-    if (direction && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if ((direction || dragOffset) && !quietMotion.matches) {
       track.animate([
-        { transform: `translateX(${(direction - 1) * step}px)` },
+        { transform: `translateX(${(direction - 1) * step + dragOffset}px)` },
         { transform: `translateX(${-step}px)` }
       ], { duration: 330, easing: "cubic-bezier(.2,.7,.2,1)" });
     }
   }
-  function move(direction) {
+  function move(direction, dragOffset = 0) {
     first = (first + direction + count) % count;
-    render(direction);
+    render(direction, dragOffset);
   }
   byId("voice-prev").onclick = () => move(-1);
   byId("voice-next").onclick = () => move(1);
@@ -330,17 +339,36 @@ function ratingSection() {
     event.preventDefault();
     move(event.key === "ArrowLeft" ? -1 : 1);
   });
-  let start;
+let drag;
   viewport.addEventListener("pointerdown", event => {
-    if (event.isPrimary) start = { x: event.clientX, y: event.clientY };
+    if (event.isPrimary && event.pointerType === "touch") {
+      drag = { id:event.pointerId, x:event.clientX, y:event.clientY, dx:0, active:false };
+    }
   });
-  viewport.addEventListener("pointercancel", () => { start = null; });
+  viewport.addEventListener("pointermove", event => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.active) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      drag.active = true;
+      viewport.setPointerCapture(event.pointerId);
+      track.getAnimations().forEach(animation => animation.cancel());
+    }
+    drag.dx = Math.max(-cardStep, Math.min(cardStep, dx));
+    if (!quietMotion.matches) track.style.transform = "translateX(" + (-cardStep + drag.dx) + "px)";
+  });
+  viewport.addEventListener("pointercancel", () => {
+    if (drag?.active) render(0, drag.dx);
+    drag = null;
+  });
   viewport.addEventListener("pointerup", event => {
-    if (!start) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    start = null;
-    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
+    if (drag?.id !== event.pointerId) return;
+    const { dx, active } = drag;
+    drag = null;
+    if (active && Math.abs(dx) >= Math.min(42, cardStep * .22)) move(dx < 0 ? 1 : -1, dx);
+    else if (active) render(0, dx);
   });
   let width;
   new ResizeObserver(([entry]) => {
@@ -414,10 +442,31 @@ function renderGallery(product, variant) {
     </div><p class="note" id="detail-photo-status" role="status">Фото 1 из ${photos.length}</p>` : ""}`;
 }
 
+
+function transitionProductPhoto(oldPhoto, nextPhoto) {
+  if (quietMotion.matches || !oldPhoto || !nextPhoto || oldPhoto.src === nextPhoto.src) return;
+  const picture = nextPhoto.parentElement;
+  picture.querySelector(".detail-photo-previous")?.remove();
+  const previous = oldPhoto.cloneNode();
+  previous.classList.add("detail-photo-previous");
+  previous.alt = "";
+  previous.setAttribute("aria-hidden", "true");
+  picture.append(previous);
+  nextPhoto.decode().then(() => {
+    if (!previous.isConnected) return;
+    if (quietMotion.matches) { previous.remove(); return; }
+    previous.animate([{ opacity:1 }, { opacity:0 }], { duration:230, easing:"ease-out" }).onfinish = () => previous.remove();
+  }, () => previous.remove());
+}
+
 function selectProductPhoto(index) {
   const photos = galleryPhotos(selected.variant);
   const photo = dialogs.product.querySelector(".detail-picture img");
+  if (!photos[index] || photo.getAttribute("src") === photos[index]) return;
+  const previous = photo.parentElement.querySelector(".detail-photo-previous") || photo;
+  const oldPhoto = previous.cloneNode();
   photo.src = photos[index];
+  transitionProductPhoto(oldPhoto, photo);
   photo.alt = `${selected.product.name} · фото ${index + 1}`;
   byId("detail-photo-status").textContent = `Фото ${index + 1} из ${photos.length}`;
   dialogs.product.querySelectorAll(".detail-thumbnail").forEach(button => {
@@ -497,7 +546,11 @@ function selectColor(sku) {
   else byId("detail-price").textContent = productPrice(variant);
   byId("product-source").href = variantUrl(variant);
   byId("product-source").querySelector("span").textContent = "Карточка товара · " + sellerName(variant);
-  byId("detail-gallery").innerHTML = renderGallery(selected.product, variant);
+  const gallery = byId("detail-gallery");
+  const oldPhoto = gallery.querySelector(".detail-photo-previous") || gallery.querySelector(".detail-picture img");
+  gallery.innerHTML = renderGallery(selected.product, variant);
+  const nextPhoto = gallery.querySelector(".detail-picture img");
+  if (oldPhoto?.src !== nextPhoto?.src) transitionProductPhoto(oldPhoto, nextPhoto);
   byId("detail-facts").innerHTML = renderProductFacts(selected.product, variant);
   dialogs.product.querySelectorAll('[data-action="color"]').forEach(button => button.setAttribute("aria-pressed", button.dataset.sku === sku));
 }
@@ -738,6 +791,13 @@ dialogs.checkout.addEventListener("submit", event => {
   basket = [];
   persistBasket();
   showOrderConfirmation(order, option);
+});
+
+document.querySelectorAll("#help details").forEach(details => {
+  details.addEventListener("toggle", () => {
+    if (!details.open || quietMotion.matches) return;
+    details.querySelector("p")?.animate([{ opacity:0, transform:"translateY(-4px)" }, { opacity:1, transform:"none" }], { duration:210, easing:"ease-out" });
+  });
 });
 
 basket = loadBasket();
