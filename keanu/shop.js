@@ -282,17 +282,16 @@ function resetFilters() {
   updateFilterOptions();
 }
 
-function reviewCard(group, review) {
+function reviewCard(review) {
   return `<article class="review">
     <div class="review-person"><span aria-hidden="true">${review.name[0]}</span><div><strong>${review.name}</strong><time>${review.date}</time></div></div>
     <blockquote>«${nbsp(review.text)}»</blockquote>
-    <a class="text-link" href="${group.sourceUrl}" target="_blank" rel="noopener">Wildberries ${diagonalArrow()}</a>
   </article>`;
 }
 
 function ratingSection() {
   const byRow = reviewGroups.reduce((ordered, group) => {
-    group.entries.forEach((review, index) => (ordered[index] ??= []).push({ group, review }));
+    group.entries.forEach((review, index) => (ordered[index] ??= []).push(review));
     return ordered;
   }, []).flat();
   const viewport = byId("rating-list");
@@ -306,8 +305,8 @@ function ratingSection() {
     const visible = Number(getComputedStyle(viewport).getPropertyValue("--visible"));
     track.replaceChildren();
     for (let slot = -1; slot <= visible; slot++) {
-      const { group, review } = byRow[(first + slot + count) % count];
-      track.insertAdjacentHTML("beforeend", reviewCard(group, review));
+      const review = byRow[(first + slot + count) % count];
+      track.insertAdjacentHTML("beforeend", reviewCard(review));
       track.lastElementChild.inert = slot < 0 || slot === visible;
     }
     const step = track.children[1].offsetLeft - track.children[0].offsetLeft;
@@ -319,7 +318,6 @@ function ratingSection() {
         { transform: `translateX(${-step}px)` }
       ], { duration: 330, easing: "cubic-bezier(.2,.7,.2,1)" });
     }
-    byId("voice-position").textContent = `${String(first + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
   }
   function move(direction) {
     first = (first + direction + count) % count;
@@ -327,6 +325,11 @@ function ratingSection() {
   }
   byId("voice-prev").onclick = () => move(-1);
   byId("voice-next").onclick = () => move(1);
+  viewport.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    move(event.key === "ArrowLeft" ? -1 : 1);
+  });
   let start;
   viewport.addEventListener("pointerdown", event => {
     if (event.isPrimary) start = { x: event.clientX, y: event.clientY };
@@ -483,7 +486,7 @@ function renderProduct(product, variant = product.variants[0]) {
       </div>
     </div>
     ${group ? `<details class="product-reviews"><summary>Отзывы покупателей</summary>
-      <div class="product-review-grid">${group.entries.map(review => reviewCard(group, review)).join("")}</div></details>` : ""}`;
+      <div class="product-review-grid">${group.entries.map(reviewCard).join("")}</div></details>` : ""}`;
 }
 
 function selectColor(sku) {
