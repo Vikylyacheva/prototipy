@@ -507,48 +507,84 @@ function describeBasket() {
   });
 }
 
-function basketTotal(lines) {
-  return money(lines.reduce((sum, line) => sum + line.sum, 0));
-}
+const orderKey = "keanu-training-order-v1";
+const receivingOptions = new Map([
+  ["pickup", { label: "Самовывоз", price: 0, hint: "Новосибирск · 1–2 рабочих дня" }],
+  ["point", { label: "Пункт выдачи", price: 300, hint: "По России · 2–7 рабочих дней", addressLabel: "Город и пункт выдачи" }],
+  ["courier", { label: "Курьер", price: 400, hint: "Новосибирск · 1–3 рабочих дня", addressLabel: "Улица, дом и квартира в Новосибирске" }],
+]);
+
+const basketSum = lines => lines.reduce((sum, line) => sum + line.sum, 0);
+const basketPhoto = variant => variant.photo || "assets/" + variant.image + ".jpg";
+const basketDetails = (variant, size) => [variant.color, size && "Размер " + size].filter(Boolean).join(" · ");
 
 function renderCart() {
   const lines = describeBasket();
   dialogs.cart.innerHTML = dialogTitle("cart", "Корзина") + (lines.length
-    ? `<ul class="basket-lines">${lines.map(({ index, size, quantity, name, variant, sum }) => `
-      <li class="basket-line">
-        <img src="${variant.photo || `assets/${variant.image}.jpg`}" alt="" style="background:${variant.ground}">
-        <div><strong>${name}</strong><p>${nbsp(variant.color)}${size ? " · " + size : ""}</p>
-          <div class="quantity">
-            <button type="button" data-action="decrease" data-index="${index}" aria-label="${quantity === 1 ? "Удалить" : "Уменьшить количество"}: ${name}">−</button>
-            <output aria-label="Количество">${quantity}</output>
-            <button type="button" data-action="increase" data-index="${index}" aria-label="Увеличить количество: ${name}" ${quantity >= 99 ? "disabled" : ""}>+</button>
-          </div>
-        </div><span class="price">${money(sum)}</span>
-      </li>`).join("")}</ul>
-      <p class="total"><span>Итого</span><span>${basketTotal(lines)}</span></p>
-      <button class="button primary modal-action" type="button" data-action="checkout">Подготовить список покупок ${diagonalArrow()}</button>`
-    : `<div class="empty"><p>Добавьте вещь из каталога, чтобы выбрать её для заказа.</p>
-      <a class="button" data-action="close" href="#catalog">Перейти в каталог</a></div>`);
+    ? '<ul class="basket-lines">' + lines.map(({index,size,quantity,name,variant,sum}) =>
+      '<li class="basket-line"><img src="' + basketPhoto(variant) + '" alt="">' +
+      '<div class="basket-info"><strong>' + name + '</strong><p>' + basketDetails(variant,size) + '</p><strong class="price">' + money(sum) + '</strong></div>' +
+      '<button class="icon-button basket-remove" type="button" data-action="remove-line" data-index="' + index + '" aria-label="Удалить: ' + name + '">×</button>' +
+      '<div class="quantity"><button type="button" data-action="decrease" data-index="' + index + '" aria-label="Уменьшить количество: ' + name + '"' + (quantity === 1 ? ' disabled' : '') + '>−</button>' +
+      '<output aria-label="Количество">' + quantity + '</output><button type="button" data-action="increase" data-index="' + index + '" aria-label="Увеличить количество: ' + name + '"' + (quantity === 99 ? ' disabled' : '') + '>+</button></div></li>'
+    ).join("") + '</ul><p class="total" aria-live="polite"><span>Итого</span><strong>' + money(basketSum(lines)) + '</strong></p>' +
+      '<button class="button primary order-action" type="button" data-action="checkout">Оформить заказ</button>' +
+      '<button class="order-back text-link" type="button" data-action="close">Продолжить выбор</button>'
+    : '<div class="empty"><p>В&nbsp;корзине пока нет товаров.</p><a class="button" href="catalog.html">Перейти в&nbsp;каталог</a></div>');
 }
 
 function renderCheckout() {
   const lines = describeBasket();
-  dialogs.checkout.innerHTML = dialogTitle("checkout", "Подборка покупок") +
-    `<div class="demo-summary" aria-label="Выбранные товары">${lines.map(({ name, size, quantity, variant, sum }) => `
-      <p><span>${name} · ${nbsp(variant.color)}${size ? " · " + size : ""} × ${quantity}</span><strong class="price">${money(sum)}</strong></p>
-    `).join("")}</div>
-    <p class="total"><span>Товары</span><span>${basketTotal(lines)}</span></p>
-    <details class="checkout-terms" open><summary>Доставка, оплата и&nbsp;возврат</summary>
-      <p class="note">На&nbsp;сайте KEANU можно собрать подборку. Оплата, доставка и&nbsp;возврат пока недоступны. <a class="text-link" href="legal.html#purchase">Учебные условия магазина</a></p>
-    </details>
-    <p class="note">Подборка хранится в&nbsp;вашем браузере. Контактные поля можно пропустить. <a class="text-link" href="privacy.html#storage">Как хранятся данные</a></p>
-    <form class="checkout-form">
-      <label class="form-field">Имя <input name="name" autocomplete="off" maxlength="80"></label>
-      <label class="form-field">Электронная почта <input name="email" type="email" autocomplete="off" placeholder="name@example.com" maxlength="120"></label>
-      <label class="form-field">Город <input name="city" autocomplete="off" maxlength="80"></label>
-      <button class="button primary modal-action" type="submit">Посмотреть список покупок ${diagonalArrow()}</button>
-      <button class="button modal-action" type="button" data-action="cart">Вернуться в корзину</button>
-    </form>`;
+  if (!lines.length) return;
+  dialogs.checkout.innerHTML = dialogTitle("checkout", "Оформление заказа") +
+    '<form class="order-form" method="dialog">' +
+      '<section class="order-panel"><h3>Ваши товары</h3><ul class="order-items">' + lines.map(({name,variant,size,quantity,sum}) =>
+        '<li><img src="' + basketPhoto(variant) + '" alt=""><div><strong>' + name + '</strong><span>' +
+        [basketDetails(variant,size), quantity + ' шт.'].filter(Boolean).join(' · ') +
+        '</span></div><b class="price">' + money(sum) + '</b></li>'
+      ).join("") + '</ul></section>' +
+      '<section class="order-panel"><h3>Контакты</h3><div class="order-contacts">' +
+        '<label class="form-field">Имя <input name="name" maxlength="80" autocomplete="off" placeholder="Например, Анна" required></label>' +
+        '<label class="form-field">Телефон <input type="tel" name="phone" maxlength="25" autocomplete="off" placeholder="+7 (___) ___-__-__" required></label>' +
+      '</div></section>' +
+      '<section class="order-panel"><h3>Получение</h3><label class="form-field">Способ получения<select name="receiving">' +
+        [...receivingOptions].map(([key,option]) => '<option value="' + key + '">' + option.label + ' · ' + (option.price ? money(option.price) : 'бесплатно') + '</option>').join("") +
+      '</select></label><p class="note" id="order-receiving-hint"></p>' +
+      '<label class="form-field order-address" id="order-address" hidden><span></span><input name="address" maxlength="140" autocomplete="off" disabled></label></section>' +
+      '<div class="order-totals" aria-live="polite"><p><span>Товары</span><span>' + money(basketSum(lines)) + '</span></p>' +
+        '<p><span>Получение</span><span id="order-receiving-price"></span></p><p class="total"><span>Итого</span><strong id="order-total"></strong></p></div>' +
+      '<p class="error" id="order-error" role="alert"></p>' +
+      '<button class="button primary order-action" type="submit">Подтвердить заказ</button>' +
+      '<p class="note order-note">Учебный заказ без&nbsp;оплаты. Используйте условные контакты. <a class="text-link" href="privacy.html#storage" target="_blank" rel="noopener">О&nbsp;данных</a></p>' +
+      '<button class="order-back text-link" type="button" data-action="cart">Вернуться в&nbsp;корзину</button>' +
+    '</form>';
+  const form = dialogs.checkout.querySelector("form");
+  form.elements.receiving.addEventListener("change", () => updateReceiving(form));
+  updateReceiving(form);
+  show("checkout");
+}
+
+function updateReceiving(form) {
+  const option = receivingOptions.get(form.elements.receiving.value);
+  const address = byId("order-address");
+  address.hidden = !option.addressLabel;
+  address.querySelector("span").textContent = option.addressLabel || "";
+  form.elements.address.disabled = !option.addressLabel;
+  form.elements.address.required = !!option.addressLabel;
+  byId("order-receiving-hint").textContent = option.hint;
+  byId("order-receiving-price").textContent = option.price ? money(option.price) : "Бесплатно";
+  byId("order-total").textContent = money(basketSum(describeBasket()) + option.price);
+}
+
+function showOrderConfirmation(order, option) {
+  dialogs.checkout.innerHTML = dialogTitle("checkout", "Заказ оформлен") +
+    '<div class="order-confirmation"><p class="note">Учебный заказ сохранён в&nbsp;этом браузере.</p>' +
+    '<dl><div><dt>Номер заказа</dt><dd>' + order.number + '</dd></div>' +
+      '<div><dt>Получение</dt><dd>' + option.label + '</dd></div>' +
+      '<div><dt>Итого</dt><dd>' + money(order.total) + '</dd></div></dl>' +
+    '<a class="button primary order-action" href="catalog.html">Вернуться в&nbsp;каталог</a></div>';
+  dialogs.checkout.scrollTop = 0;
+  dialogs.checkout.querySelector(".close").focus({preventScroll:true});
 }
 
 function notify(message) {
@@ -588,6 +624,7 @@ function addBasketLine(product, variant, size) {
 
 function changeQuantity(index, difference) {
   const line = basket[index];
+  if (!line) return;
   line.quantity = Math.min(99, line.quantity + difference);
   if (line.quantity < 1) basket.splice(index, 1);
   persistBasket();
@@ -642,9 +679,14 @@ document.addEventListener("click", event => {
       break;
     case "add": addItem(); break;
     case "cart": renderCart(); show("cart"); break;
-    case "checkout": renderCheckout(); show("checkout"); break;
+    case "checkout": renderCheckout(); break;
     case "increase": changeQuantity(Number(index), 1); break;
     case "decrease": changeQuantity(Number(index), -1); break;
+    case "remove-line": {
+      const position = Number(index);
+      if (basket[position]) changeQuantity(position, -basket[position].quantity);
+      break;
+    }
     case "close": button.closest("dialog").close(); break;
     case "reset":
       favoritesOnly = false;
@@ -658,18 +700,43 @@ document.addEventListener("click", event => {
 });
 
 Object.values(dialogs).forEach(dialog => dialog.addEventListener("close", () => {
+  if (dialog === dialogs.checkout && !dialog.open) dialog.querySelector("form")?.reset();
   if (shouldReturnFocus && !Object.values(dialogs).some(item => item.open)) {
     focusOrigin?.focus({ preventScroll: true });
   }
 }));
 dialogs.checkout.addEventListener("submit", event => {
   event.preventDefault();
-  dialogs.checkout.innerHTML = dialogTitle("checkout", "Список покупок") +
-    `<div class="success-view"><p>Выбранные вещи сохранены в&nbsp;корзине.</p><ul>${describeBasket().map(({name,variant}) => `<li><a class="text-link" href="${variantUrl(variant)}" target="_blank" rel="noopener">${name} · ${sellerName(variant)} ${diagonalArrow()}</a></li>`).join("")}</ul>
-      <a class="button primary" href="#catalog" data-action="close">Вернуться в каталог ${diagonalArrow()}</a>
-    </div>`;
-  dialogs.checkout.querySelector(".close").focus();
+  const form = event.target;
+  const lines = describeBasket();
+  if (!lines.length) return;
+  const option = receivingOptions.get(form.elements.receiving.value);
+  if (!option) return;
+  const phone = form.elements.phone.value.replace(/\D/g, "");
+  const error = byId("order-error");
+  if (phone.length < 10 || phone.length > 15 || !form.elements.name.value.trim() ||
+      (option.addressLabel && !form.elements.address.value.trim())) {
+    error.textContent = "Проверьте имя, телефон и данные для получения.";
+    return;
+  }
+  const order = {
+    number: "KE-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
+    items: basket,
+    receiving: form.elements.receiving.value,
+    total: basketSum(lines) + option.price,
+  };
+  // Контактные данные остаются только в форме. В браузере сохраняется последний учебный заказ.
+  try {
+    localStorage.setItem(orderKey, JSON.stringify(order));
+  } catch {
+    error.textContent = "Не удалось сохранить заказ. Разрешите хранение данных сайта и повторите попытку.";
+    return;
+  }
+  basket = [];
+  persistBasket();
+  showOrderConfirmation(order, option);
 });
+
 basket = loadBasket();
 persistBasket();
 window.addEventListener("pageshow", event => {

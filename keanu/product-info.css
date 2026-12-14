@@ -79,3 +79,30 @@
   .guide-main { padding-top: 22px; }
   .guide-tables, .guide-rows > div { grid-template-columns: 1fr; }
 }
+
+.cart-modal .basket-line { grid-template-columns:66px minmax(0,1fr) 44px; gap:5px 12px; align-items:start; }
+.cart-modal .basket-line img { grid-row:span 2; width:66px; height:88px; object-fit:contain; }
+.basket-info p { margin-block:3px; }
+.basket-info p:empty { display:none; }
+.cart-modal .basket-remove { grid-column:3; grid-row:1; color:var(--muted); font-size:22px; }
+.cart-modal .quantity { grid-column:2/4; margin-top:4px; }
+.cart-modal .total strong,.order-totals .total strong { font-size:23px; letter-spacing:-.03em; }
+.order-action { width:100%; justify-content:center; text-align:center; }
+.order-back { display:block; min-height:44px; margin:4px auto 0; padding:0 6px; border:0; background:transparent; color:var(--accent); font-size:14px; font-weight:700; }
+.order-panel { padding:10px 0; border-bottom:1px solid var(--rule); }
+.order-panel h3 { margin-bottom:6px; font-size:16px; }
+.order-items { display:grid; gap:5px; list-style:none; padding:0; margin:0; }
+.order-items li { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:8px; font-size:13px; line-height:1.28; }
+.order-items img { width:36px; height:42px; object-fit:contain; background:#f0f1f2; }
+.order-items li span { display:block; color:var(--muted); }
+.order-contacts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.order-form :is(input,select) { width:100%; min-width:0; min-height:44px; border:1px solid var(--rule); background:#fff; border-radius:0; padding:8px; }
+.order-form .form-field[hidden] { display:none; }
+.order-address,.order-panel .note { margin-top:5px; }
+.order-totals { margin:8px 0; }
+.order-totals p { display:flex; justify-content:space-between; gap:8px; color:var(--muted); font-size:13px; }
+.order-totals .total { align-items:baseline; margin:4px 0 0; padding:0; border:0; color:var(--ink); font-size:16px; }
+.order-note { margin:7px 0 0; text-align:center; }
+.order-confirmation dl { display:grid; gap:7px; padding:12px 0; border-block:1px solid var(--rule); }
+.order-confirmation dl div { display:flex; justify-content:space-between; gap:12px; }
+.order-confirmation dd { margin:0; font-weight:700; }
