@@ -66,6 +66,8 @@ function figureFor(index) {
     const figure = document.createElement("div");
     figure.className = "look-figure";
     figure.innerHTML = `<img src="${portrait(index)}" alt="${look.title}" draggable="false">
+      <img class="look-mirror" src="${portrait(index)}" alt="" aria-hidden="true" draggable="false">
+      <img class="look-reflection" src="${portrait(index)}" alt="" aria-hidden="true" draggable="false">
       <button class="look-preview-hit" type="button" data-look="${index}" aria-label="Выбрать образ «${look.title}»" hidden></button>
       <div class="look-hotspots">${piecesFor(look).map(({product,x,y,label}, i) =>
         `<button class="look-dot" type="button" data-piece="${i}" style="left:${x}%;top:${y}%" aria-label="${label} — ${product.name}"><span aria-hidden="true"></span></button>`).join("")}</div>`;
@@ -76,16 +78,15 @@ function figureFor(index) {
 
 function modelSlots() {
   const width = scene.clientWidth;
-  const halfModel = scene.clientHeight * 440 / 960 / 2;
+  const figureHeight = track.querySelector(".look-figure")?.offsetHeight || scene.clientHeight;
+  const halfModel = figureHeight * 440 / 960 / 2;
   const compact = mobileRunway.matches;
-  const previewScale = compact ? .43 : .49;
-  const outsideRight = width + halfModel * previewScale + width * .05;
+  const previewScale = compact ? .53 : .57;
   return offset => {
-    if (offset < 0) return { x: -halfModel + offset * width * .08, scale: 1 };
-    if (offset === 0) return { x: Math.max(halfModel, width * (compact ? .42 : .34)), scale: 1 };
-    if (offset === 1) return { x: width * (compact ? .88 : .73), scale: previewScale };
-    if (offset === 2 && !compact) return { x: width * .91, scale: previewScale };
-    return { x: outsideRight + (offset - 2) * width * .16, scale: previewScale };
+    if (offset < 0) return { x: -halfModel + offset * width * .07, scale: 1 };
+    if (offset === 0) return { x: Math.max(halfModel, width * (compact ? .44 : .37)), scale: 1 };
+    if (offset === 1) return { x: width * (compact ? .94 : .78), scale: previewScale };
+    return { x: width + halfModel + (offset - 2) * width * .12, scale: previewScale };
   };
 }
 
@@ -115,15 +116,13 @@ function placeModels() {
     figure.dataset.offset = offset;
     figure.querySelector("img").setAttribute("aria-hidden", String(offset !== 0));
     figure.querySelector(".look-hotspots").hidden = offset !== 0;
-    figure.querySelector(".look-preview-hit").hidden = offset !== 1 && (offset !== 2 || mobileRunway.matches);
+    figure.querySelector(".look-preview-hit").hidden = offset !== 1;
   }
   scene.removeAttribute("data-look-changing");
 }
 
-function renderRunway() {
+function renderRunway(animateItems = false) {
   const index = chosenLooks[collection];
-  const list = lookNumbers();
-  const position = list.indexOf(index);
   const items = pieces();
   byId("look-items").innerHTML = items.map(({product,variant,label}, i) =>
     `<article class="look-card">
@@ -134,7 +133,10 @@ function renderRunway() {
       <button class="look-bag" type="button" data-add-piece="${i}" aria-label="В корзину — ${product.name}"><span class="bag-icon icon" aria-hidden="true"></span></button>
     </article>`).join("");
   placeModels();
-  byId("look-index").textContent = `${position + 1} / ${list.length}`;
+  byId("look-index").textContent = outfits[index].title;
+  if (animateItems && !reduceMotion.matches) {
+    byId("look-items").animate([{ opacity:.4, transform:"translateY(5px)" }, { opacity:1, transform:"none" }], { duration:210, easing:runwayEase });
+  }
   byId("look-total").textContent = total(items);
   byId("look-total-label").textContent = collection === "men" ? "Подобранные вещи" : "Весь образ";
   byId("buy-look").textContent = collection === "men" ? "В\u00A0корзину подборку" : "В\u00A0корзину весь образ";
@@ -159,10 +161,10 @@ function moveLook(step, { progress = 0, keyboard = false, focusControls = false 
     if (transition !== request) return;
     transition = null;
     chosenLooks[collection] = index;
-    if (step) renderRunway();
+    if (step) renderRunway(!keyboard);
     else placeModels();
     request.animations.forEach(animation => animation.cancel());
-    if (focusControls) lookSection.querySelector('[data-step="1"]').focus({ preventScroll:true });
+    if (focusControls) stage.focus({ preventScroll:true });
     const queued = queuedMove;
     queuedMove = null;
     if (queued) moveLook(queued.step, queued);
@@ -244,7 +246,6 @@ lookSection.addEventListener("click", event => {
     collection = data.collection;
     mountCollection();
   } else if (gesture?.dragging || (stage.contains(button) && event.detail && performance.now() < ignoreClickUntil)) return;
-  else if (data.step) moveLook(Number(data.step), { keyboard:event.detail === 0 });
   else if (transition) return;
   else if (data.look !== undefined) {
     const list = lookNumbers();
