@@ -1,0 +1,121 @@
+.site-header [aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.about-hero {
+  display: grid;
+  grid-template-columns: 37% 63%;
+  align-items: center;
+  background: #efede7;
+}
+
+.about-hero img, .about-values img, .about-looks img, .about-categories img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.about-intro {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding: clamp(24px, 3.75vw, 48px) clamp(24px, 4vw, 70px);
+}
+
+.overline {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.about-intro h1 {
+  margin: 0;
+  font: 700 clamp(38px, 4.35vw, 76px)/1 Arial, sans-serif;
+  letter-spacing: -.055em;
+}
+
+.about-intro p, .wardrobe-head p, .principles-head p, .about-values p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.about-intro a {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.about-principles, .about-wardrobe {
+  padding-block: 58px;
+}
+
+.about-principles h2, .wardrobe-head h2 {
+  margin: 0;
+  max-width: 18ch;
+}
+
+.principles-head, .wardrobe-head {
+  display: grid;
+  grid-template-columns: 1fr .75fr;
+  align-items: end;
+  gap: 24px;
+}
+
+.about-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 26px;
+}
+
+.about-values article:nth-child(2) { margin-top: 32px; }
+.about-values article:nth-child(3) { margin-top: 64px; }
+
+.about-values img { margin-bottom: 14px; }
+.about-values h3 { margin: 0 0 8px; }
+
+.about-wardrobe { background: #f4f2ee; }
+.wardrobe-head { margin-bottom: 26px; }
+
+.about-looks, .about-categories {
+  display: grid;
+  gap: 12px;
+}
+
+.about-looks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.about-looks a, .about-categories a {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+.about-looks img, .about-categories img {
+  object-fit: contain;
+}
+
+.about-looks img { height: min(42vw, 420px); }
+.about-categories img { aspect-ratio: 1.45; }
+
+.about-looks span, .about-categories span {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  font-weight: 700;
+}
+
+.about-categories {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+@media (max-width: 700px) {
+  .about-hero, .about-values, .wardrobe-head, .principles-head { grid-template-columns: 1fr; }
+  .about-intro { padding: 26px 16px; }
+  .about-principles, .about-wardrobe { padding-block: 32px; }
+  .wardrobe-head, .principles-head { gap: 12px; }
+  .about-values article:nth-child(n) { margin-top: 0; }
+  .about-looks img { height: min(62vw, 250px); }
+  .about-looks span { gap: 4px; padding: 9px; }
+  .about-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
